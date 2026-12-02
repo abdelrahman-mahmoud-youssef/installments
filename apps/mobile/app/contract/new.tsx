@@ -165,6 +165,7 @@ export default function NewContractScreen() {
 
       <CustomerPickerSheet
         visible={openSheet === 'picker'}
+        kind="CONTRACT"
         selectedIds={values.customer ? [values.customer.id] : []}
         onClose={() => setOpenSheet(null)}
         onSelect={selectCustomer}
@@ -172,6 +173,7 @@ export default function NewContractScreen() {
       />
       <CustomerFormSheet
         visible={openSheet === 'newCustomer'}
+        kind="CONTRACT"
         customer={null}
         saving={createCustomer.isPending}
         onClose={() => setOpenSheet(null)}

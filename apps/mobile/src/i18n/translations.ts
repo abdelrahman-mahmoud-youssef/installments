@@ -120,6 +120,14 @@ const en = {
     noContracts: 'No contracts for this customer yet',
     contractsCount: '{count} contracts',
   },
+  jameyaMembers: {
+    title: 'Jameya members',
+    newMember: 'New member',
+    searchPlaceholder: 'Search members by name or phone',
+    empty: 'No members yet',
+    emptyHint: 'People you add to jameyas appear here.',
+    emptySearch: 'No members match your search',
+  },
   contracts: {
     title: 'Contracts',
     filterAll: 'All',
@@ -823,6 +831,8 @@ const en = {
   customerForm: {
     newTitle: 'New customer',
     editTitle: 'Edit customer',
+    newMemberTitle: 'New jameya member',
+    editMemberTitle: 'Edit member',
     name: 'Full name',
     phone: 'Phone',
     address: 'Address',
@@ -1283,6 +1293,14 @@ const ar: typeof en = {
     call: 'اتصال',
     noContracts: 'لا توجد عقود لهذا العميل بعد',
     contractsCount: '{count} عقود',
+  },
+  jameyaMembers: {
+    title: 'أعضاء الجمعيات',
+    newMember: 'عضو جديد',
+    searchPlaceholder: 'دوّر على عضو بالاسم أو الرقم',
+    empty: 'لسه مفيش أعضاء',
+    emptyHint: 'الناس اللي بتضيفهم للجمعيات بيظهروا هنا.',
+    emptySearch: 'مفيش أعضاء مطابقين لبحثك',
   },
   contracts: {
     title: 'العقود',
@@ -1987,6 +2005,8 @@ const ar: typeof en = {
   customerForm: {
     newTitle: 'عميل جديد',
     editTitle: 'تعديل العميل',
+    newMemberTitle: 'عضو جمعية جديد',
+    editMemberTitle: 'تعديل العضو',
     name: 'الاسم بالكامل',
     phone: 'رقم الهاتف',
     address: 'العنوان',

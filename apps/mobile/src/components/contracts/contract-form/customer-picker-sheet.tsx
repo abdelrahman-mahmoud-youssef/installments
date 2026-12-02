@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CustomerListItem } from '@/api/customers';
+import { CustomerKind, CustomerListItem } from '@/api/customers';
+import { customerKindCopyKeys } from '@/components/customers/customer-kind-copy';
 import { AppText } from '@/components/ui/app-text';
 import { Avatar } from '@/components/ui/avatar';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
@@ -17,18 +18,27 @@ import { isolateLtr, toLatinDigits } from '@/lib/format';
 
 interface CustomerPickerSheetProps {
   visible: boolean;
+  kind: CustomerKind;
   selectedIds: readonly string[];
   onClose: () => void;
   onSelect: (customer: CustomerListItem) => void;
   onCreateNew: () => void;
 }
 
-export function CustomerPickerSheet({ visible, selectedIds, onClose, onSelect, onCreateNew }: CustomerPickerSheetProps) {
+export function CustomerPickerSheet({
+  visible,
+  kind,
+  selectedIds,
+  onClose,
+  onSelect,
+  onCreateNew,
+}: CustomerPickerSheetProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(toLatinDigits(search.trim()));
-  const query = useCustomers({ q: debouncedSearch || undefined, status: 'ACTIVE' });
+  const copyKeys = customerKindCopyKeys[kind];
+  const query = useCustomers({ q: debouncedSearch || undefined, kind, status: 'ACTIVE' });
   const customers = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data]);
 
   return (
@@ -36,16 +46,16 @@ export function CustomerPickerSheet({ visible, selectedIds, onClose, onSelect, o
       <View style={{ gap: spacing.md }}>
         <TextField
           label={t('common.search')}
-          placeholder={t('customers.searchPlaceholder')}
+          placeholder={t(copyKeys.searchPlaceholder)}
           value={search}
           onChangeText={setSearch}
           autoCorrect={false}
         />
-        <Button title={t('customerForm.newTitle')} icon="person-add-outline" variant="secondary" onPress={onCreateNew} />
+        <Button title={t(copyKeys.formNewTitle)} icon="person-add-outline" variant="secondary" onPress={onCreateNew} />
         {query.isPending ? <ActivityIndicator color={colors.textMuted} style={{ paddingVertical: spacing.lg }} /> : null}
         {!query.isPending && customers.length === 0 ? (
           <AppText variant="caption" tone="muted" align="center">
-            {debouncedSearch ? t('customers.emptySearch') : t('customers.empty')}
+            {t(debouncedSearch ? copyKeys.emptySearch : copyKeys.empty)}
           </AppText>
         ) : null}
         {customers.map((customer) => {

@@ -9,8 +9,8 @@ interface DuplicateCheck {
 
 const NO_MATCHES: CustomerDuplicate[] = [];
 
-function duplicateCheckKey({ name, phone }: CustomerDuplicateParams): string {
-  return JSON.stringify([name, phone]);
+function duplicateCheckKey({ name, phone, kind }: CustomerDuplicateParams): string {
+  return JSON.stringify([name, phone, kind]);
 }
 
 export function useCustomerDuplicateCheck(params: CustomerDuplicateParams) {

@@ -2,6 +2,7 @@ import { apiClient, buildQuery, PaginatedResult } from './client';
 import { ContractStatus } from './contracts';
 
 export type CustomerStatus = 'ACTIVE' | 'DELETED';
+export type CustomerKind = 'CONTRACT' | 'JAMEYA';
 export const CUSTOMER_IN_USE_ERROR_CODE = 'CUSTOMER_IN_USE';
 export type NotificationType = 'REMINDER' | 'BROADCAST';
 export type NotificationChannel = 'TELEGRAM' | 'WHATSAPP';
@@ -16,6 +17,7 @@ export interface Customer {
   photoUrl: string | null;
   idImageFrontUrl: string | null;
   idImageBackUrl: string | null;
+  kind: CustomerKind;
   status: CustomerStatus;
   createdAt: string;
   updatedAt: string;
@@ -39,6 +41,7 @@ export interface CustomerDetail extends Customer {
 
 export type CustomerListParams = {
   q?: string;
+  kind?: CustomerKind;
   status?: CustomerStatus;
   delayedOnly?: boolean;
   page?: number;
@@ -55,6 +58,7 @@ export interface CustomerDuplicate {
 export type CustomerDuplicateParams = {
   name: string;
   phone: string;
+  kind?: CustomerKind;
 };
 
 export interface SaveCustomerInput {
@@ -65,6 +69,10 @@ export interface SaveCustomerInput {
   photo?: string;
   idImageFront?: string;
   idImageBack?: string;
+}
+
+export interface CreateCustomerInput extends SaveCustomerInput {
+  kind?: CustomerKind;
 }
 
 export interface CustomerNotification {
@@ -90,7 +98,7 @@ export function getCustomer(id: string): Promise<CustomerDetail> {
   return apiClient.get(`customers/${id}`);
 }
 
-export function createCustomer(input: SaveCustomerInput): Promise<Customer> {
+export function createCustomer(input: CreateCustomerInput): Promise<Customer> {
   return apiClient.post('customers', input);
 }
 

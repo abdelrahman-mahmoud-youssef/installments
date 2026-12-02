@@ -214,6 +214,7 @@ export default function NewJameyaScreen() {
       <KeyboardDoneBar />
       <CustomerPickerSheet
         visible={openSheet === 'picker'}
+        kind="JAMEYA"
         selectedIds={
           partnerTurnIndex === null
             ? form.memberTurns.map(({ member }) => member.id)
@@ -237,6 +238,7 @@ export default function NewJameyaScreen() {
       />
       <CustomerFormSheet
         visible={openSheet === 'newCustomer'}
+        kind="JAMEYA"
         customer={null}
         saving={createCustomer.isPending}
         onClose={() => {

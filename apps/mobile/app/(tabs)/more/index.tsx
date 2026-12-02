@@ -113,12 +113,20 @@ export default function MoreScreen() {
               showChevron
             />
             {canUseJameyas ? (
-              <ListRow
-                icon="people-circle-outline"
-                title={t('more.jameyas')}
-                onPress={() => router.push('/jameyas')}
-                showChevron
-              />
+              <>
+                <ListRow
+                  icon="people-circle-outline"
+                  title={t('more.jameyas')}
+                  onPress={() => router.push('/jameyas')}
+                  showChevron
+                />
+                <ListRow
+                  icon="people-outline"
+                  title={t('jameyaMembers.title')}
+                  onPress={() => router.push('/jameya-members')}
+                  showChevron
+                />
+              </>
             ) : null}
           </Card>
         </View>

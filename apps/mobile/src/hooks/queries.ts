@@ -69,6 +69,7 @@ import {
 } from '@/api/contracts';
 import {
   createCustomer,
+  CreateCustomerInput,
   CustomerDuplicateParams,
   CustomerListParams,
   deleteCustomer,
@@ -256,7 +257,7 @@ export function useUpdateContractTag(contractId: string) {
 export function useCreateCustomer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: SaveCustomerInput) => createCustomer(input),
+    mutationFn: (input: CreateCustomerInput) => createCustomer(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.customersRoot });
       void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });

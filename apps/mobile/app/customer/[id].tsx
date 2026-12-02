@@ -80,6 +80,7 @@ export default function CustomerDetailScreen() {
   };
 
   const isActive = data?.status === 'ACTIVE';
+  const isJameyaMember = data?.kind === 'JAMEYA';
 
   return (
     <>
@@ -208,13 +209,16 @@ export default function CustomerDetailScreen() {
               </View>
             ) : null}
 
-            <CustomerContractsSection contracts={data.contracts} onNewContract={() => openNewContract(data)} />
-            <CustomerJameyasSection customerId={data.id} />
+            {isJameyaMember ? (
+              <CustomerJameyasSection customerId={data.id} />
+            ) : (
+              <CustomerContractsSection contracts={data.contracts} onNewContract={() => openNewContract(data)} />
+            )}
           </>
         ) : null}
       </ScrollView>
 
-      {data && isActive ? (
+      {data && isActive && !isJameyaMember ? (
         <FloatingActionBar>
           <Button
             variant="glass"
@@ -248,6 +252,7 @@ export default function CustomerDetailScreen() {
           </BottomSheet>
           <CustomerFormSheet
             visible={openSheet === 'edit'}
+            kind={data.kind}
             customer={data}
             saving={updateCustomer.isPending}
             onClose={closeSheet}

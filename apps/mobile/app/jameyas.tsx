@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { JAMEYA_STATUSES, JameyaStatus } from '@/api/jameyas';
 import { useAuth } from '@/auth/auth-context';
 import { jameyaForbiddenMessage } from '@/components/jameyas/jameya-access';
@@ -10,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { FloatingActionBar } from '@/components/ui/floating-action-bar';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonCardList } from '@/components/ui/skeleton';
 import { useJameyas } from '@/hooks/queries';
@@ -43,7 +45,22 @@ export default function JameyasScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: t('jameyas.title'), headerSearchBarOptions: searchBarOptions }} />
+      <Stack.Screen
+        options={{
+          title: t('jameyas.title'),
+          headerSearchBarOptions: searchBarOptions,
+          headerRight: () => (
+            <PressableScale
+              onPress={() => router.push('/jameya-members')}
+              accessibilityRole="button"
+              accessibilityLabel={t('jameyaMembers.title')}
+              hitSlop={spacing.sm}
+            >
+              <Ionicons name="people-outline" size={26} color={colors.primary} />
+            </PressableScale>
+          ),
+        }}
+      />
       <FlatList
         data={jameyas}
         keyExtractor={(jameya) => jameya.id}

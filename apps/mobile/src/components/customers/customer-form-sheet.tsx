@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ApiError } from '@/api/client';
-import { Customer, CustomerDuplicate, SaveCustomerInput } from '@/api/customers';
+import { CreateCustomerInput, Customer, CustomerDuplicate, CustomerKind, SaveCustomerInput } from '@/api/customers';
 import { AppText } from '@/components/ui/app-text';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
@@ -12,16 +12,18 @@ import { useI18n } from '@/i18n/i18n-context';
 import { PickedImage } from '@/lib/image-picker';
 import { spacing } from '@/theme/tokens';
 import { CustomerDuplicatesNotice } from './customer-duplicates-notice';
+import { customerKindCopyKeys } from './customer-kind-copy';
 import { useCustomerDuplicateCheck } from './use-customer-duplicate-check';
 
 export type ExistingCustomer = Pick<Customer, 'id' | 'name' | 'phone'>;
 
 interface CustomerFormSheetProps {
   visible: boolean;
+  kind: CustomerKind;
   customer: Customer | null;
   saving: boolean;
   onClose: () => void;
-  onSubmit: (input: SaveCustomerInput) => Promise<void>;
+  onSubmit: (input: CreateCustomerInput) => Promise<void>;
   onUseExisting?: (customer: ExistingCustomer) => void;
 }
 
@@ -35,6 +37,7 @@ const NO_PICKED_IMAGES: PickedImages = { photo: null, idImageFront: null, idImag
 
 export function CustomerFormSheet({
   visible,
+  kind,
   customer,
   saving,
   onClose,
@@ -48,11 +51,12 @@ export function CustomerFormSheet({
   const [notes, setNotes] = useState('');
   const [images, setImages] = useState<PickedImages>(NO_PICKED_IMAGES);
   const [errors, setErrors] = useState<{ name?: string; phone?: string; api?: string }>({});
-  const duplicateCheck = useCustomerDuplicateCheck({ name: name.trim(), phone: phone.trim() });
+  const duplicateCheck = useCustomerDuplicateCheck({ name: name.trim(), phone: phone.trim(), kind });
   const restoreCustomer = useRestoreCustomer();
   const restoringId = restoreCustomer.isPending ? (restoreCustomer.variables ?? null) : null;
   const isBusy = saving || duplicateCheck.isChecking || restoreCustomer.isPending;
   const isCreating = customer === null;
+  const copyKeys = customerKindCopyKeys[kind];
   const hasDuplicates = duplicateCheck.matches.length > 0;
 
   useEffect(() => {
@@ -83,16 +87,17 @@ export function CustomerFormSheet({
     if (isCreating && (await duplicateCheck.findUnconfirmedDuplicates()).length > 0) {
       return;
     }
+    const input: SaveCustomerInput = {
+      name: name.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
+      notes: notes.trim(),
+      photo: images.photo?.base64,
+      idImageFront: images.idImageFront?.base64,
+      idImageBack: images.idImageBack?.base64,
+    };
     try {
-      await onSubmit({
-        name: name.trim(),
-        phone: phone.trim(),
-        address: address.trim(),
-        notes: notes.trim(),
-        photo: images.photo?.base64,
-        idImageFront: images.idImageFront?.base64,
-        idImageBack: images.idImageBack?.base64,
-      });
+      await onSubmit(isCreating ? { ...input, kind } : input);
     } catch (error) {
       setErrors({ api: error instanceof ApiError ? error.message : t('common.genericError') });
     }
@@ -117,7 +122,7 @@ export function CustomerFormSheet({
     <BottomSheet
       visible={visible}
       onClose={isBusy ? () => undefined : onClose}
-      title={customer ? t('customerForm.editTitle') : t('customerForm.newTitle')}
+      title={t(isCreating ? copyKeys.formNewTitle : copyKeys.formEditTitle)}
     >
       <View style={{ gap: spacing.lg }}>
         <TextField label={t('customerForm.name')} value={name} onChangeText={setName} error={errors.name} />
