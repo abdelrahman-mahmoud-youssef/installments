@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { InstallmentStatus, NotificationLanguage, Prisma } from '@prisma/client';
+import { ContractStatus, CustomerStatus, InstallmentStatus, NotificationLanguage, Prisma } from '@prisma/client';
 import { getUtcToday } from '../../common/date/utc-date';
 import { MAX_CONTRACT_IMAGE_UPLOAD_BYTES } from '../../common/constants';
 import { decodeImageUpload } from '../../common/decode-image-upload';
@@ -41,7 +41,7 @@ export class ContractsService {
 
   async create(tenantId: string, createContractDto: CreateContractDto): Promise<ContractDetail> {
     const customer = await this.prisma.customer.findFirst({
-      where: { id: createContractDto.customerId, tenantId },
+      where: { id: createContractDto.customerId, tenantId, status: CustomerStatus.ACTIVE },
     });
     if (!customer) {
       throw new NotFoundException('Customer not found.');
@@ -158,6 +158,9 @@ export class ContractsService {
     const contract = await this.prisma.contract.findFirst({ where: { id, tenantId } });
     if (!contract) {
       throw new NotFoundException('Contract not found.');
+    }
+    if (contract.status !== ContractStatus.ACTIVE) {
+      throw new ConflictException('Only an active contract can be cancelled.');
     }
 
     await this.prisma.$transaction(async (tx) => {

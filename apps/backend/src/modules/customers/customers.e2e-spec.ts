@@ -1,0 +1,235 @@
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtModule, JwtService } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+import { Test } from '@nestjs/testing';
+import { ContractStatus, CustomerStatus, JameyaStatus, RecurrenceType, Role } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { addUtcDays, getUtcToday } from '../../common/date/utc-date';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { PrismaService } from '../../prisma/prisma.service';
+import { prepareTestDatabase } from '../../test-support/test-database';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { JwtStrategy } from '../auth/jwt.strategy';
+import { ContractsController } from '../contracts/contracts.controller';
+import { ContractsService } from '../contracts/contracts.service';
+import { ShareLinksService } from '../share-links/share-links.service';
+import { StorageService } from '../storage/storage.service';
+import { CustomersController } from './customers.controller';
+import { CustomersService } from './customers.service';
+
+const JWT_SECRET = 'e2e-jwt-secret-that-is-long-enough';
+const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+const PHONE_FROM_CONTACTS = '‭0102 6099476‬';
+
+describe('Customers', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let baseUrl: string;
+  let token: string;
+  let tenantId: string;
+
+  beforeAll(async () => {
+    prepareTestDatabase();
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        PassportModule,
+        JwtModule.register({ secret: JWT_SECRET, signOptions: { expiresIn: '1h' } }),
+        ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => ({ JWT_SECRET })] }),
+      ],
+      controllers: [CustomersController, ContractsController],
+      providers: [
+        PrismaService,
+        CustomersService,
+        ContractsService,
+        JwtStrategy,
+        { provide: StorageService, useValue: {} },
+        { provide: ShareLinksService, useValue: { getOrCreate: async () => ({ code: 'code' }) } },
+        { provide: APP_GUARD, useClass: JwtAuthGuard },
+        { provide: APP_GUARD, useClass: RolesGuard },
+      ],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    await app.init();
+    await app.listen(0);
+    baseUrl = await app.getUrl();
+    prisma = app.get(PrismaService);
+  }, 120_000);
+
+  beforeEach(async () => {
+    const suffix = randomUUID();
+    const tenant = await prisma.tenant.create({
+      data: { name: `Shop ${suffix}`, slug: `shop-${suffix}`, subscriptionExpiresOn: addUtcDays(getUtcToday(), 30) },
+    });
+    tenantId = tenant.id;
+    const user = await prisma.user.create({
+      data: { tenantId, name: 'Admin', email: `admin-${suffix}@example.com`, passwordHash: 'x', role: Role.ADMIN },
+    });
+    token = await app
+      .get(JwtService)
+      .signAsync({ sub: user.id, tenantId, role: Role.ADMIN, email: user.email, name: user.name });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  function request(method: string, path: string, body?: unknown): Promise<Response> {
+    return fetch(`${baseUrl}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
+  async function createCustomer(name: string, phone: string): Promise<{ id: string; name: string; phone: string }> {
+    const response = await request('POST', '/customers', { name, phone });
+    expect(response.status).toBe(201);
+    return response.json();
+  }
+
+  async function createContract(customerId: string): Promise<Response> {
+    return request('POST', '/contracts', {
+      customerId,
+      productName: 'Phone',
+      productPrice: 120_000,
+      downPayment: 0,
+      calculationMethod: 'FIXED_COUNT',
+      installmentCount: 12,
+      recurrenceType: RecurrenceType.MONTHLY,
+      startDate: isoDate(getUtcToday()),
+      firstPaymentDate: isoDate(addUtcDays(getUtcToday(), 30)),
+    });
+  }
+
+  async function addToActiveJameya(customerId: string): Promise<void> {
+    const jameya = await prisma.jameya.create({
+      data: {
+        tenantId,
+        name: 'Family',
+        shareAmount: 100_000,
+        shareCount: 2,
+        recurrenceType: RecurrenceType.MONTHLY,
+        firstDueDate: getUtcToday(),
+        status: JameyaStatus.ACTIVE,
+      },
+    });
+    const cycle = await prisma.jameyaCycle.create({
+      data: { tenantId, jameyaId: jameya.id, sequence: 1, dueDate: getUtcToday(), lateAfter: getUtcToday() },
+    });
+    await prisma.jameyaShare.create({
+      data: { tenantId, jameyaId: jameya.id, cycleId: cycle.id, customerId, contribution: 100_000 },
+    });
+  }
+
+  it('saves the name and phone without direction marks, extra spaces or Arabic digits', async () => {
+    const pasted = await createCustomer('  اسامه   محمود ناصف ', PHONE_FROM_CONTACTS);
+    expect(pasted).toMatchObject({ name: 'اسامه محمود ناصف', phone: '01026099476' });
+
+    const arabicDigits = await createCustomer('روماني', '‭٠١٢١ ٠٠٩٦٧٣٤‬');
+    expect(arabicDigits.phone).toBe('01210096734');
+
+    const edited = await request('PATCH', `/customers/${pasted.id}`, { phone: '+20 106 5626885' });
+    expect(await edited.json()).toMatchObject({ phone: '+201065626885' });
+  });
+
+  it('rejects a phone with no digits', async () => {
+    const response = await request('POST', '/customers', { name: 'No phone', phone: '‭ ‬' });
+    expect(response.status).toBe(400);
+  });
+
+  it('finds a customer by phone however the search is typed', async () => {
+    const customer = await createCustomer('Ibrahim', '01120083400');
+    for (const search of ['0112 008', '‭٠١١٢٠٠٨‬']) {
+      const response = await request('GET', `/customers?q=${encodeURIComponent(search)}`);
+      const body = await response.json();
+      expect(body.data.map((item: { id: string }) => item.id)).toEqual([customer.id]);
+    }
+  });
+
+  it('lists active and deleted customers with the same phone or name as duplicates', async () => {
+    const samePhone = await createCustomer('Fares', '01001233906');
+    const sameName = await createCustomer('Ziad Metwally', '01000009352');
+    await createCustomer('Someone else', '01099999999');
+    await prisma.customer.update({ where: { id: samePhone.id }, data: { status: CustomerStatus.DELETED } });
+
+    const query = new URLSearchParams({ phone: '‭0100 1233906‬', name: '  ziad  metwally ' });
+    const response = await request('GET', `/customers/duplicates?${query.toString()}`);
+    expect(response.status).toBe(200);
+    const matches = await response.json();
+    expect(matches).toEqual([
+      { id: sameName.id, name: 'Ziad Metwally', phone: '01000009352', status: CustomerStatus.ACTIVE },
+      { id: samePhone.id, name: 'Fares', phone: '01001233906', status: CustomerStatus.DELETED },
+    ]);
+
+    const empty = await request('GET', '/customers/duplicates');
+    expect(await empty.json()).toEqual([]);
+  });
+
+  it('does not delete a customer with an active contract and explains why', async () => {
+    const customer = await createCustomer('Fares', '01001233906');
+    expect((await createContract(customer.id)).status).toBe(201);
+
+    const response = await request('DELETE', `/customers/${customer.id}`);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: 'CUSTOMER_IN_USE' });
+    expect((await prisma.customer.findUniqueOrThrow({ where: { id: customer.id } })).status).toBe(CustomerStatus.ACTIVE);
+  });
+
+  it('does not delete a customer who is in an active jameya', async () => {
+    const customer = await createCustomer('Mahmoud', '01000000001');
+    await addToActiveJameya(customer.id);
+
+    const response = await request('DELETE', `/customers/${customer.id}`);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: 'CUSTOMER_IN_USE' });
+  });
+
+  it('deletes a customer whose contracts are all closed, then restores them', async () => {
+    const customer = await createCustomer('Fatma', '01000000002');
+    const contract = await (await createContract(customer.id)).json();
+    expect((await request('PATCH', `/contracts/${contract.id}/status`, { status: 'CANCELLED' })).status).toBe(200);
+
+    expect((await request('DELETE', `/customers/${customer.id}`)).status).toBe(204);
+    expect((await prisma.customer.findUniqueOrThrow({ where: { id: customer.id } })).status).toBe(CustomerStatus.DELETED);
+
+    const restored = await request('PATCH', `/customers/${customer.id}/restore`);
+    expect(restored.status).toBe(200);
+    expect(await restored.json()).toMatchObject({ id: customer.id, status: CustomerStatus.ACTIVE });
+  });
+
+  it('does not start a contract for a deleted customer', async () => {
+    const customer = await createCustomer('Deleted', '01000000003');
+    await prisma.customer.update({ where: { id: customer.id }, data: { status: CustomerStatus.DELETED } });
+
+    expect((await createContract(customer.id)).status).toBe(404);
+  });
+
+  it('cancels only an active contract', async () => {
+    const customer = await createCustomer('Hossam', '01000006787');
+    const contract = await (await createContract(customer.id)).json();
+    await prisma.contract.update({ where: { id: contract.id }, data: { status: ContractStatus.COMPLETED } });
+
+    const response = await request('PATCH', `/contracts/${contract.id}/status`, { status: 'CANCELLED' });
+    expect(response.status).toBe(409);
+    expect((await prisma.contract.findUniqueOrThrow({ where: { id: contract.id } })).status).toBe(
+      ContractStatus.COMPLETED,
+    );
+  });
+
+  it('keeps every customer route inside its own shop', async () => {
+    const customer = await createCustomer('Mine', '01000000004');
+    const otherShop = await prisma.tenant.create({
+      data: { name: 'Other', slug: `other-${randomUUID()}`, subscriptionExpiresOn: addUtcDays(getUtcToday(), 30) },
+    });
+    const stranger = await prisma.customer.create({
+      data: { tenantId: otherShop.id, name: 'Mine', phone: '01000000004', status: CustomerStatus.DELETED },
+    });
+
+    const duplicates = await (await request('GET', '/customers/duplicates?phone=01000000004')).json();
+    expect(duplicates.map((item: { id: string }) => item.id)).toEqual([customer.id]);
+    expect((await request('PATCH', `/customers/${stranger.id}/restore`)).status).toBe(404);
+  });
+});

@@ -1,14 +1,18 @@
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { MAX_CUSTOMER_ID_UPLOAD_BYTES, MAX_CUSTOMER_PHOTO_UPLOAD_BYTES } from '../../../common/constants';
+import { normalizeCustomerName, normalizeCustomerPhone, normalizeWhenString } from '../customer-input';
 
 export class CreateCustomerDto {
+  @Transform(normalizeWhenString(normalizeCustomerName))
   @IsString()
   @MinLength(1)
   @MaxLength(200)
   name!: string;
 
+  @Transform(normalizeWhenString(normalizeCustomerPhone))
   @IsString()
-  @MinLength(1)
+  @Matches(/^\+?\d+$/, { message: 'Enter a phone number with digits.' })
   @MaxLength(30)
   phone!: string;
 

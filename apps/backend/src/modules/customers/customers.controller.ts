@@ -14,6 +14,7 @@ import { Audit } from '../../common/decorators/audit.decorator';
 import { CurrentUser, AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { CustomersService } from './customers.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
+import { CustomerDuplicatesQueryDto } from './dto/customer-duplicates-query.dto';
 import { CustomerNotificationQueryDto } from './dto/customer-notification-query.dto';
 import { CustomerQueryDto } from './dto/customer-query.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
@@ -31,6 +32,11 @@ export class CustomersController {
   @Get()
   findAll(@CurrentUser() user: AuthenticatedUser, @Query() query: CustomerQueryDto) {
     return this.customersService.findAll(user.tenantId, query);
+  }
+
+  @Get('duplicates')
+  findDuplicates(@CurrentUser() user: AuthenticatedUser, @Query() query: CustomerDuplicatesQueryDto) {
+    return this.customersService.findDuplicates(user.tenantId, query);
   }
 
   @Get(':id')
@@ -55,6 +61,12 @@ export class CustomersController {
     @Body() updateCustomerDto: UpdateCustomerDto,
   ) {
     return this.customersService.update(user.tenantId, id, updateCustomerDto);
+  }
+
+  @Patch(':id/restore')
+  @Audit('customer.restore', 'Customer')
+  restore(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return this.customersService.restore(user.tenantId, id);
   }
 
   @Delete(':id')

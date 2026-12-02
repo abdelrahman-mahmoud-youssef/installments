@@ -97,6 +97,10 @@ export const SUBSCRIPTION_PAYMENT_PHONE = '01122662426';
 
 export const SUBSCRIPTION_INACTIVE_ERROR_CODE = 'SUBSCRIPTION_INACTIVE';
 
+export const CUSTOMER_IN_USE_ERROR_CODE = 'CUSTOMER_IN_USE';
+
+export const MAX_CUSTOMER_DUPLICATE_MATCHES = 5;
+
 export const DEACTIVATED_ACCOUNT_MESSAGE = 'This account has been deactivated. You can contact support.';
 
 export const JAMEYA_MIN_TURNS = 2;

@@ -1,19 +1,36 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { BroadcastRecipientStatus, Customer, CustomerStatus, Prisma, ReminderChannel } from '@prisma/client';
+import { ConflictException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BroadcastRecipientStatus,
+  ContractStatus,
+  Customer,
+  CustomerStatus,
+  JameyaStatus,
+  Prisma,
+  ReminderChannel,
+} from '@prisma/client';
 import { getUtcToday } from '../../common/date/utc-date';
-import { MAX_CUSTOMER_ID_UPLOAD_BYTES, MAX_CUSTOMER_PHOTO_UPLOAD_BYTES } from '../../common/constants';
+import {
+  CUSTOMER_IN_USE_ERROR_CODE,
+  MAX_CUSTOMER_DUPLICATE_MATCHES,
+  MAX_CUSTOMER_ID_UPLOAD_BYTES,
+  MAX_CUSTOMER_PHOTO_UPLOAD_BYTES,
+} from '../../common/constants';
 import { decodeImageUpload } from '../../common/decode-image-upload';
 import { overdueInstallmentWhere } from '../../common/installments/overdue-where';
 import { buildPaginatedResult, PaginatedResult } from '../../common/pagination/paginated-result.interface';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
+import { normalizeCustomerName, normalizeCustomerPhone } from './customer-input';
 import { CreateCustomerDto } from './dto/create-customer.dto';
+import { CustomerDuplicatesQueryDto } from './dto/customer-duplicates-query.dto';
 import { CustomerNotificationQueryDto } from './dto/customer-notification-query.dto';
 import { CustomerQueryDto } from './dto/customer-query.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 
 export type CustomerListItem = Customer & { hasOverdue: boolean };
+
+export type CustomerDuplicate = Pick<Customer, 'id' | 'name' | 'phone' | 'status'>;
 
 export type CustomerNotificationType = 'REMINDER' | 'BROADCAST';
 
@@ -49,12 +66,7 @@ export class CustomersService {
     const where: Prisma.CustomerWhereInput = {
       tenantId,
       ...(query.status && { status: query.status }),
-      ...(query.q && {
-        OR: [
-          { name: { contains: query.q, mode: 'insensitive' } },
-          { phone: { contains: query.q } },
-        ],
-      }),
+      ...(query.q && { OR: buildSearchConditions(query.q) }),
       ...(query.delayedOnly && {
         contracts: { some: { installments: { some: overdueInstallmentWhere(today) } } },
       }),
@@ -76,6 +88,22 @@ export class CustomersService {
     const data = rawData.map(({ contracts, ...rest }) => ({ ...rest, hasOverdue: contracts.length > 0 }));
 
     return buildPaginatedResult(data, total, query.page, query.limit);
+  }
+
+  async findDuplicates(tenantId: string, query: CustomerDuplicatesQueryDto): Promise<CustomerDuplicate[]> {
+    const conditions: Prisma.CustomerWhereInput[] = [
+      ...(query.phone ? [{ phone: query.phone }] : []),
+      ...(query.name ? [{ name: { equals: query.name, mode: Prisma.QueryMode.insensitive } }] : []),
+    ];
+    if (conditions.length === 0) {
+      return [];
+    }
+    return this.prisma.customer.findMany({
+      where: { tenantId, OR: conditions },
+      select: { id: true, name: true, phone: true, status: true },
+      orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+      take: MAX_CUSTOMER_DUPLICATE_MATCHES,
+    });
   }
 
   async findOne(
@@ -113,7 +141,13 @@ export class CustomersService {
 
   async remove(tenantId: string, id: string): Promise<void> {
     await this.ensureExists(tenantId, id);
+    await this.ensureNotInUse(tenantId, id);
     await this.prisma.customer.update({ where: { id }, data: { status: CustomerStatus.DELETED } });
+  }
+
+  async restore(tenantId: string, id: string): Promise<Customer> {
+    await this.ensureExists(tenantId, id);
+    return this.prisma.customer.update({ where: { id }, data: { status: CustomerStatus.ACTIVE } });
   }
 
   async getNotificationHistory(
@@ -187,6 +221,21 @@ export class CustomersService {
     }
   }
 
+  private async ensureNotInUse(tenantId: string, id: string): Promise<void> {
+    const [activeContracts, activeJameyaShares] = await Promise.all([
+      this.prisma.contract.count({ where: { tenantId, customerId: id, status: ContractStatus.ACTIVE } }),
+      this.prisma.jameyaShare.count({ where: { tenantId, customerId: id, jameya: { status: JameyaStatus.ACTIVE } } }),
+    ]);
+    if (activeContracts > 0 || activeJameyaShares > 0) {
+      throw new ConflictException({
+        statusCode: HttpStatus.CONFLICT,
+        error: 'Conflict',
+        message: 'This customer still has an active contract or jameya.',
+        code: CUSTOMER_IN_USE_ERROR_CODE,
+      });
+    }
+  }
+
   private async saveIdImage(tenantId: string, idImage: string): Promise<string> {
     const { buffer, extension } = decodeImageUpload(idImage, MAX_CUSTOMER_ID_UPLOAD_BYTES);
     return this.storage.saveKeyedImage(`customer-ids/${tenantId}/${randomUUID()}.${extension}`, buffer);
@@ -196,4 +245,12 @@ export class CustomersService {
     const { buffer, extension } = decodeImageUpload(photo, MAX_CUSTOMER_PHOTO_UPLOAD_BYTES);
     return this.storage.saveImageWithThumbnails(`customer-photos/${tenantId}/${randomUUID()}.${extension}`, buffer);
   }
+}
+
+function buildSearchConditions(search: string): Prisma.CustomerWhereInput[] {
+  const phone = normalizeCustomerPhone(search);
+  return [
+    { name: { contains: normalizeCustomerName(search), mode: Prisma.QueryMode.insensitive } },
+    ...(phone ? [{ phone: { contains: phone } }] : []),
+  ];
 }
