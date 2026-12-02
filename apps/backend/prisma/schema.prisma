@@ -25,6 +25,11 @@ enum CustomerStatus {
   DELETED
 }
 
+enum CustomerKind {
+  CONTRACT
+  JAMEYA
+}
+
 enum InstallmentStatus {
   PENDING
   PARTIALLY_PAID
@@ -387,6 +392,7 @@ model Customer {
   telegramBroadcastsEnabled    Boolean                   @default(true)
   notificationLanguage         NotificationLanguage      @default(AR)
   status                       CustomerStatus            @default(ACTIVE)
+  kind                         CustomerKind              @default(CONTRACT)
   broadcastRecipients          BroadcastRecipient[]
   notificationLogs             CustomerNotificationLog[]
   createdAt                    DateTime                  @default(now())
@@ -401,6 +407,7 @@ model Customer {
   @@index([tenantId, name])
   @@index([tenantId, phone])
   @@index([tenantId, status])
+  @@index([tenantId, kind, status])
 }
 
 model Contract {

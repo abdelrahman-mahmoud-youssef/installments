@@ -66,6 +66,7 @@ export class CustomersService {
     const where: Prisma.CustomerWhereInput = {
       tenantId,
       ...(query.status && { status: query.status }),
+      ...(query.kind && { kind: query.kind }),
       ...(query.q && { OR: buildCustomerSearchConditions(query.q) }),
       ...(query.delayedOnly && {
         contracts: { some: { installments: { some: overdueInstallmentWhere(today) } } },
@@ -99,7 +100,7 @@ export class CustomersService {
       return [];
     }
     return this.prisma.customer.findMany({
-      where: { tenantId, OR: conditions },
+      where: { tenantId, ...(query.kind && { kind: query.kind }), OR: conditions },
       select: { id: true, name: true, phone: true, status: true },
       orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
       take: MAX_CUSTOMER_DUPLICATE_MATCHES,

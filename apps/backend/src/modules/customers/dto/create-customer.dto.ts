@@ -1,9 +1,14 @@
+import { CustomerKind } from '@prisma/client';
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEnum, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { MAX_CUSTOMER_ID_UPLOAD_BYTES, MAX_CUSTOMER_PHOTO_UPLOAD_BYTES } from '../../../common/constants';
 import { normalizeCustomerName, normalizeCustomerPhone, normalizeWhenString } from '../customer-input';
 
 export class CreateCustomerDto {
+  @IsOptional()
+  @IsEnum(CustomerKind)
+  kind?: CustomerKind;
+
   @Transform(normalizeWhenString(normalizeCustomerName))
   @IsString()
   @MinLength(1)

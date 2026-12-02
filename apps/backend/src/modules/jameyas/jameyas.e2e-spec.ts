@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { JameyaDueStatus, JameyaStatus, RecurrenceType } from '@prisma/client';
+import { CustomerKind, JameyaDueStatus, JameyaStatus, RecurrenceType } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { addUtcDays, getUtcToday } from '../../common/date/utc-date';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -67,6 +67,7 @@ describe('Jameyas', () => {
         tenantId: tenant.id,
         name: `Member ${index + 1}`,
         phone: `0100000000${index}`,
+        kind: CustomerKind.JAMEYA,
       })),
       select: { id: true },
     });

@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { CustomerStatus, JameyaStatus, Prisma } from '@prisma/client';
+import { CustomerKind, CustomerStatus, JameyaStatus, Prisma } from '@prisma/client';
 import { JAMEYA_MIN_MEMBERS } from '../../common/constants';
 import { getUtcToday } from '../../common/date/utc-date';
 import { buildPaginatedResult, PaginatedResult } from '../../common/pagination/paginated-result.interface';
@@ -107,7 +107,12 @@ export class JameyasService {
     const schedule = await this.planSchedule(tenantId, dto);
     const firstDueDate = new Date(dto.firstDueDate);
 
+    const memberIds = [...new Set(schedule.cycles.flatMap((cycle) => cycle.holders.map((holder) => holder.customerId)))];
     const jameyaId = await this.prisma.$transaction(async (tx) => {
+      await tx.customer.updateMany({
+        where: { id: { in: memberIds }, tenantId, kind: CustomerKind.CONTRACT },
+        data: { kind: CustomerKind.JAMEYA },
+      });
       const jameya = await tx.jameya.create({
         data: {
           tenantId,
@@ -161,18 +166,26 @@ export class JameyasService {
     return this.findOne(tenantId, jameyaId);
   }
 
+  private async ensureJameyaMembers(tenantId: string, memberIds: string[]): Promise<void> {
+    const members = await this.prisma.customer.findMany({
+      where: { id: { in: memberIds }, tenantId, status: CustomerStatus.ACTIVE },
+      select: { kind: true, _count: { select: { contracts: true } } },
+    });
+    if (members.length !== memberIds.length) {
+      throw new NotFoundException('Customer not found.');
+    }
+    if (members.some((member) => member.kind === CustomerKind.CONTRACT && member._count.contracts > 0)) {
+      throw new BadRequestException('A contract customer cannot join a jameya. Add them as a jameya member instead.');
+    }
+  }
+
   private async planSchedule(tenantId: string, dto: CreateJameyaDto): Promise<JameyaSchedule> {
     const turns = requestedTurnsOf(dto);
     const memberIds = [...new Set(turns.flatMap((turn) => turn.holders.map((holder) => holder.customerId)))];
     if (memberIds.length < JAMEYA_MIN_MEMBERS) {
       throw new BadRequestException('A jameya needs at least two different members.');
     }
-    const memberCount = await this.prisma.customer.count({
-      where: { id: { in: memberIds }, tenantId, status: CustomerStatus.ACTIVE },
-    });
-    if (memberCount !== memberIds.length) {
-      throw new NotFoundException('Customer not found.');
-    }
+    await this.ensureJameyaMembers(tenantId, memberIds);
     try {
       return buildJameyaSchedule({
         shareAmount: dto.shareAmount,

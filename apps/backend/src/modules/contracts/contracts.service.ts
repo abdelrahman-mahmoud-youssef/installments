@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ContractStatus, CustomerStatus, InstallmentStatus, NotificationLanguage, Prisma } from '@prisma/client';
+import { ContractStatus, CustomerKind, CustomerStatus, InstallmentStatus, NotificationLanguage, Prisma } from '@prisma/client';
 import { getUtcToday } from '../../common/date/utc-date';
 import { MAX_CONTRACT_IMAGE_UPLOAD_BYTES } from '../../common/constants';
 import { decodeImageUpload } from '../../common/decode-image-upload';
@@ -43,9 +43,13 @@ export class ContractsService {
   async create(tenantId: string, createContractDto: CreateContractDto): Promise<ContractDetail> {
     const customer = await this.prisma.customer.findFirst({
       where: { id: createContractDto.customerId, tenantId, status: CustomerStatus.ACTIVE },
+      select: { kind: true, _count: { select: { jameyaShares: true } } },
     });
     if (!customer) {
       throw new NotFoundException('Customer not found.');
+    }
+    if (customer.kind === CustomerKind.JAMEYA && customer._count.jameyaShares > 0) {
+      throw new BadRequestException('A jameya member cannot take a contract. Add them as a contract customer instead.');
     }
 
     const imageUrl = createContractDto.image
@@ -69,6 +73,10 @@ export class ContractsService {
     });
 
     const contractId = await this.prisma.$transaction(async (tx) => {
+      await tx.customer.updateMany({
+        where: { id: createContractDto.customerId, tenantId, kind: CustomerKind.JAMEYA },
+        data: { kind: CustomerKind.CONTRACT },
+      });
       const contract = await tx.contract.create({
         data: {
           tenantId,

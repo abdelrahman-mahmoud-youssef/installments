@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ContractStatus, InstallmentStatus, PaymentClaimStatus, Prisma } from '@prisma/client';
+import { ContractStatus, CustomerKind, InstallmentStatus, PaymentClaimStatus, Prisma } from '@prisma/client';
 import { addUtcDays, getUtcToday } from '../../common/date/utc-date';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -70,7 +70,7 @@ export class DashboardService {
           contract: { select: { customer: { select: { name: true } } } },
         },
       }),
-      this.prisma.customer.count({ where: { tenantId } }),
+      this.prisma.customer.count({ where: { tenantId, kind: CustomerKind.CONTRACT } }),
       this.prisma.contract.count({ where: { tenantId, status: ContractStatus.ACTIVE } }),
       this.prisma.paymentClaim.count({ where: { tenantId, status: PaymentClaimStatus.PENDING } }),
     ]);

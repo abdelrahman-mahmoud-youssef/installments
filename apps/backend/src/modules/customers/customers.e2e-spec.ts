@@ -14,6 +14,10 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { JwtStrategy } from '../auth/jwt.strategy';
 import { ContractsController } from '../contracts/contracts.controller';
 import { ContractsService } from '../contracts/contracts.service';
+import { JameyaPaymentsService } from '../jameyas/jameya-payments.service';
+import { JameyaPayoutsService } from '../jameyas/jameya-payouts.service';
+import { JameyasController } from '../jameyas/jameyas.controller';
+import { JameyasService } from '../jameyas/jameyas.service';
 import { ShareLinksService } from '../share-links/share-links.service';
 import { StorageService } from '../storage/storage.service';
 import { CustomersController } from './customers.controller';
@@ -38,11 +42,14 @@ describe('Customers', () => {
         JwtModule.register({ secret: JWT_SECRET, signOptions: { expiresIn: '1h' } }),
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => ({ JWT_SECRET })] }),
       ],
-      controllers: [CustomersController, ContractsController],
+      controllers: [CustomersController, ContractsController, JameyasController],
       providers: [
         PrismaService,
         CustomersService,
         ContractsService,
+        JameyasService,
+        JameyaPaymentsService,
+        JameyaPayoutsService,
         JwtStrategy,
         { provide: StorageService, useValue: {} },
         { provide: ShareLinksService, useValue: { getOrCreate: async () => ({ code: 'code' }) } },
@@ -61,7 +68,12 @@ describe('Customers', () => {
   beforeEach(async () => {
     const suffix = randomUUID();
     const tenant = await prisma.tenant.create({
-      data: { name: `Shop ${suffix}`, slug: `shop-${suffix}`, subscriptionExpiresOn: addUtcDays(getUtcToday(), 30) },
+      data: {
+        name: `Shop ${suffix}`,
+        slug: `shop-${suffix}`,
+        subscriptionExpiresOn: addUtcDays(getUtcToday(), 30),
+        jameyaEnabled: true,
+      },
     });
     tenantId = tenant.id;
     const user = await prisma.user.create({
@@ -84,8 +96,12 @@ describe('Customers', () => {
     });
   }
 
-  async function createCustomer(name: string, phone: string): Promise<{ id: string; name: string; phone: string }> {
-    const response = await request('POST', '/customers', { name, phone });
+  async function createCustomer(
+    name: string,
+    phone: string,
+    kind?: 'CONTRACT' | 'JAMEYA',
+  ): Promise<{ id: string; name: string; phone: string; kind: string }> {
+    const response = await request('POST', '/customers', { name, phone, kind });
     expect(response.status).toBe(201);
     return response.json();
   }
@@ -239,6 +255,67 @@ describe('Customers', () => {
     expect(await search('‭٠١٠٠١ ٢٣٣‬')).toEqual([faresContract.id]);
     expect(await search('Samsung', '&status=CANCELLED')).toEqual([]);
     expect(await search('nothing like this')).toEqual([]);
+  });
+
+  function createJameya(customerIds: string[]): Promise<Response> {
+    return request('POST', '/jameyas', {
+      name: 'Family',
+      shareAmount: 100_000,
+      recurrenceType: RecurrenceType.MONTHLY,
+      firstDueDate: isoDate(getUtcToday()),
+      graceDays: 2,
+      customerIds,
+    });
+  }
+
+  it('keeps contract customers and jameya members in separate lists and duplicate checks', async () => {
+    const buyer = await createCustomer('Same Name', '01055550001');
+    const member = await createCustomer('Same Name', '01055550001', 'JAMEYA');
+    expect(buyer.kind).toBe('CONTRACT');
+    expect(member.kind).toBe('JAMEYA');
+
+    const ids = async (path: string) =>
+      (await (await request('GET', path)).json()).data.map((item: { id: string }) => item.id);
+    expect(await ids('/customers?kind=CONTRACT')).toEqual([buyer.id]);
+    expect(await ids('/customers?kind=JAMEYA')).toEqual([member.id]);
+    expect((await ids('/customers')).sort()).toEqual([buyer.id, member.id].sort());
+
+    const duplicates = async (kind: string) =>
+      (await (await request('GET', `/customers/duplicates?phone=01055550001&kind=${kind}`)).json()).map(
+        (item: { id: string }) => item.id,
+      );
+    expect(await duplicates('CONTRACT')).toEqual([buyer.id]);
+    expect(await duplicates('JAMEYA')).toEqual([member.id]);
+
+    const edit = await request('PATCH', `/customers/${buyer.id}`, { kind: 'JAMEYA' });
+    expect(edit.status).toBe(400);
+  });
+
+  it('does not mix the two: a contract customer cannot join a jameya and a jameya member cannot take a contract', async () => {
+    const buyer = await createCustomer('Buyer', '01055550002');
+    const member = await createCustomer('Member', '01055550003', 'JAMEYA');
+    const other = await createCustomer('Other member', '01055550004', 'JAMEYA');
+    expect((await createContract(buyer.id)).status).toBe(201);
+    expect((await createJameya([member.id, other.id])).status).toBe(201);
+
+    const joining = await createJameya([buyer.id, member.id]);
+    expect(joining.status).toBe(400);
+    expect((await joining.json()).message).toContain('contract customer cannot join a jameya');
+
+    const taking = await createContract(member.id);
+    expect(taking.status).toBe(400);
+    expect((await taking.json()).message).toContain('jameya member cannot take a contract');
+  });
+
+  it('turns a new person without history into the kind of the first thing they join, as older apps create them', async () => {
+    const fromOldJameyaForm = await createCustomer('Old app member', '01055550005');
+    const second = await createCustomer('Second member', '01055550006', 'JAMEYA');
+    expect((await createJameya([fromOldJameyaForm.id, second.id])).status).toBe(201);
+    expect((await prisma.customer.findUniqueOrThrow({ where: { id: fromOldJameyaForm.id } })).kind).toBe('JAMEYA');
+
+    const unusedMember = await createCustomer('Unused member', '01055550007', 'JAMEYA');
+    expect((await createContract(unusedMember.id)).status).toBe(201);
+    expect((await prisma.customer.findUniqueOrThrow({ where: { id: unusedMember.id } })).kind).toBe('CONTRACT');
   });
 
   it('keeps every customer route inside its own shop', async () => {
