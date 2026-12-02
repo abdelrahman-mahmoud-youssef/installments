@@ -1,6 +1,6 @@
 'use client';
 
-import { FileWarning, HandCoins, ListChecks, type LucideIcon, Receipt } from 'lucide-react';
+import { Ban, FileWarning, HandCoins, ListChecks, type LucideIcon, Receipt } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -9,9 +9,11 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { FadeIn } from '@/components/shared/motion';
 import { Section } from '@/components/shared/section';
 import { StatusBadge } from '@/components/shared/status-badge';
+import { Alert, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { JameyaCancelDialog } from '@/components/jameyas/jameya-cancel-dialog';
 import { JameyaCurrentTurnCard } from '@/components/jameyas/jameya-current-turn-card';
 import { JameyaEditDialog } from '@/components/jameyas/jameya-edit-dialog';
 import { JameyaMemberSheet } from '@/components/jameyas/jameya-member-sheet';
@@ -102,8 +104,9 @@ export default function JameyaDetailPage() {
               })}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {canManageJameyas && <JameyaEditDialog jameya={jameya} />}
+            {canManageJameyas && jameya.status === 'ACTIVE' && <JameyaCancelDialog jameya={jameya} />}
             {jameya.status === 'ACTIVE' && (
               <RecordJameyaPaymentDialog
                 jameya={jameya}
@@ -118,6 +121,15 @@ export default function JameyaDetailPage() {
           </div>
         </div>
       </FadeIn>
+
+      {jameya.status === 'CANCELLED' && (
+        <FadeIn delay={0.05}>
+          <Alert>
+            <Ban />
+            <AlertTitle>{t('cancelledNotice')}</AlertTitle>
+          </Alert>
+        </FadeIn>
+      )}
 
       <FadeIn delay={0.06}>
         <Tabs value={tab} onValueChange={(value) => setTab(value as DetailTab)}>

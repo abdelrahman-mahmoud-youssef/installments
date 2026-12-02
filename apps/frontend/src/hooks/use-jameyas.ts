@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  cancelJameya,
   createJameya,
   CreateJameyaPayload,
   createJameyaPayment,
@@ -98,6 +99,17 @@ export function useUpdateJameya(id: string) {
   return useMutation({
     mutationFn: (payload: UpdateJameyaPayload) => updateJameya(id, payload),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: jameyaKeys.all }),
+  });
+}
+
+export function useCancelJameya(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => cancelJameya(id),
+    onSuccess: (jameya) => {
+      queryClient.setQueryData(jameyaKeys.detail(id), jameya);
+      return queryClient.invalidateQueries({ queryKey: jameyaKeys.all });
+    },
   });
 }
 
