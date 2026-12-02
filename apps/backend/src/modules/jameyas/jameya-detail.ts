@@ -1,4 +1,4 @@
-import { JameyaDueStatus, Prisma } from '@prisma/client';
+import { JameyaDueStatus, JameyaStatus, Prisma } from '@prisma/client';
 import { calculateEntitlement, calculateExposure, calculatePot } from './jameya-amounts';
 import { isJameyaDueLate } from './jameya-late-where';
 import { formatJameyaReminderMessage, JameyaReminderStatus } from './jameya-reminder-message';
@@ -194,6 +194,7 @@ interface ReminderContext {
   businessName: string;
   jameyaName: string;
   today: Date;
+  isRunning: boolean;
 }
 
 interface OutstandingDue {
@@ -287,22 +288,23 @@ function buildMemberSummaries(
       dueAmount,
       paidAmount,
       remainingAmount: dueAmount - paidAmount,
-      dueNowAmount: sumOwed(filterDueByToday(outstanding, context.today)),
+      dueNowAmount: context.isRunning ? sumOwed(filterDueByToday(outstanding, context.today)) : 0,
       lateAmount: sumBy(lateDues, (due) => due.amount - due.paidAmount),
       lateDueCount: lateDues.length,
       receivedAmount: sumBy(holdings, (holding) => holding.receivedAmount),
-      reminderMessage: buildMemberReminder(customerShares[0], outstanding, context),
+      reminderMessage: context.isRunning ? buildMemberReminder(customerShares[0], outstanding, context) : null,
     };
   });
 }
 
 export function buildJameyaDetail(row: JameyaDetailRow, today: Date): JameyaDetail {
   const { cycles, shares, dues, tenant, ...jameya } = row;
+  const isRunning = jameya.status === JameyaStatus.ACTIVE;
   const potAmount = calculatePot(jameya.shareAmount, jameya.shareCount);
   const dueCellsByCycle = cycles.map((cycle) =>
     dues
       .filter((due) => due.cycleId === cycle.id)
-      .map((due) => ({ ...due, isLate: isJameyaDueLate(due.status, cycle.lateAfter, today) })),
+      .map((due) => ({ ...due, isLate: isRunning && isJameyaDueLate(due.status, cycle.lateAfter, today) })),
   );
   const dueCells = dueCellsByCycle.flat();
   const cycleSummaries = cycles.map((cycle, index) =>
@@ -327,6 +329,7 @@ export function buildJameyaDetail(row: JameyaDetailRow, today: Date): JameyaDeta
       businessName: tenant.name,
       jameyaName: jameya.name,
       today,
+      isRunning,
     }),
     cycles: cycleSummaries,
     dues: dueCells,

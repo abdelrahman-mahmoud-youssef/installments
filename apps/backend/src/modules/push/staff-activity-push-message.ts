@@ -18,6 +18,7 @@ export const STAFF_ACTIVITY_LABELS: Record<string, ActivityLabel> = {
   'customer.delete': { EN: 'Deleted customer', AR: 'حذف عميلًا' },
   'customer.restore': { EN: 'Restored customer', AR: 'استرجع عميلًا' },
   'customer.update': { EN: 'Updated customer', AR: 'عدّل بيانات عميل' },
+  'jameya.cancel': { EN: 'Cancelled jameya', AR: 'ألغى جمعية' },
   'jameya.create': { EN: 'Created jameya', AR: 'أنشأ جمعية' },
   'jameya.update': { EN: 'Updated jameya', AR: 'عدّل جمعية' },
   'jameyaPayment.create': { EN: 'Recorded jameya payment', AR: 'سجّل دفعة جمعية' },

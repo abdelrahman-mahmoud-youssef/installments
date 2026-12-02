@@ -8,6 +8,7 @@ import { CreateJameyaPaymentDto } from './dto/create-jameya-payment.dto';
 import { CreateJameyaPayoutDto } from './dto/create-jameya-payout.dto';
 import { CreateJameyaDto } from './dto/create-jameya.dto';
 import { JameyaQueryDto } from './dto/jameya-query.dto';
+import { UpdateJameyaStatusDto } from './dto/update-jameya-status.dto';
 import { UpdateJameyaDto } from './dto/update-jameya.dto';
 import { JameyaEnabledGuard } from './jameya-enabled.guard';
 import { JameyaPaymentsService } from './jameya-payments.service';
@@ -50,6 +51,13 @@ export class JameyasController {
   @Audit('jameya.update', 'Jameya')
   update(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() dto: UpdateJameyaDto) {
     return this.jameyasService.update(user.tenantId, id, dto);
+  }
+
+  @Patch(':id/status')
+  @Roles(Role.ADMIN)
+  @Audit('jameya.cancel', 'Jameya')
+  cancel(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string, @Body() _dto: UpdateJameyaStatusDto) {
+    return this.jameyasService.cancel(user.tenantId, id);
   }
 
   @Post(':id/payments')

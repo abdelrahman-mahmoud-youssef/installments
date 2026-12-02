@@ -1,5 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { CustomerStatus, Prisma } from '@prisma/client';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { CustomerStatus, JameyaStatus, Prisma } from '@prisma/client';
 import { JAMEYA_MIN_MEMBERS } from '../../common/constants';
 import { getUtcToday } from '../../common/date/utc-date';
 import { buildPaginatedResult, PaginatedResult } from '../../common/pagination/paginated-result.interface';
@@ -10,6 +10,7 @@ import { UpdateJameyaDto } from './dto/update-jameya.dto';
 import { calculateEntitlement, calculatePot } from './jameya-amounts';
 import { buildJameyaDetail, JAMEYA_DETAIL_INCLUDE, JameyaDetail } from './jameya-detail';
 import { lateJameyaDueWhere } from './jameya-late-where';
+import { lockJameya } from './jameya-transaction';
 import {
   buildJameyaSchedule,
   InvalidJameyaTurnsError,
@@ -214,8 +215,8 @@ export class JameyasService {
     const data = rows.map(({ cycles, _count, ...jameya }) => ({
       ...jameya,
       potAmount: calculatePot(jameya.shareAmount, jameya.shareCount),
-      nextCycle: cycles[0] ?? null,
-      lateDueCount: _count.dues,
+      nextCycle: jameya.status === JameyaStatus.ACTIVE ? (cycles[0] ?? null) : null,
+      lateDueCount: jameya.status === JameyaStatus.ACTIVE ? _count.dues : 0,
       member: standings.get(jameya.id),
     }));
     return buildPaginatedResult(data, total, query.page, query.limit);
@@ -228,6 +229,7 @@ export class JameyasService {
     today: Date,
   ): Promise<Map<string, JameyaMemberStanding>> {
     const memberWhere = { tenantId, customerId, jameyaId: { in: jameyaIds } };
+    const runningMemberWhere = { ...memberWhere, jameya: { status: JameyaStatus.ACTIVE } };
     const [shares, dues, lateDues, payouts] = await Promise.all([
       this.prisma.jameyaShare.findMany({
         where: memberWhere,
@@ -237,7 +239,7 @@ export class JameyasService {
       this.prisma.jameyaDue.groupBy({ by: ['jameyaId'], where: memberWhere, _sum: { amount: true, paidAmount: true } }),
       this.prisma.jameyaDue.groupBy({
         by: ['jameyaId'],
-        where: { ...memberWhere, ...lateJameyaDueWhere(today) },
+        where: { ...runningMemberWhere, ...lateJameyaDueWhere(today) },
         _sum: { amount: true, paidAmount: true },
       }),
       this.prisma.jameyaPayout.groupBy({ by: ['jameyaId'], where: memberWhere, _sum: { amount: true } }),
@@ -281,6 +283,17 @@ export class JameyasService {
     if (count === 0) {
       throw new NotFoundException('Jameya not found.');
     }
+    return this.findOne(tenantId, id);
+  }
+
+  async cancel(tenantId: string, id: string): Promise<JameyaDetail> {
+    await this.prisma.$transaction(async (tx) => {
+      const jameya = await lockJameya(tx, tenantId, id);
+      if (jameya.status !== JameyaStatus.ACTIVE) {
+        throw new ConflictException('Only an active jameya can be cancelled.');
+      }
+      await tx.jameya.update({ where: { id }, data: { status: JameyaStatus.CANCELLED } });
+    });
     return this.findOne(tenantId, id);
   }
 }
