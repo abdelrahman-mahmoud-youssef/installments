@@ -40,26 +40,6 @@ export function DashboardSummaryStats({ dashboard }: DashboardSummaryStatsProps)
           tone="info"
         />
       </View>
-      <View style={{ flexDirection: 'row', gap: spacing.md }}>
-        <StatCard
-          icon="today"
-          label={t('dashboard.dueToday')}
-          value={formatNumber(dashboard.dueToday.length, locale)}
-          tone="warning"
-        />
-        <StatCard
-          icon="time"
-          label={t('dashboard.overdue')}
-          value={formatNumber(dashboard.overdue.length, locale)}
-          tone="danger"
-        />
-        <StatCard
-          icon="calendar"
-          label={t('dashboard.upcoming')}
-          value={formatNumber(dashboard.dueNext7Days.length, locale)}
-          tone="neutral"
-        />
-      </View>
     </View>
   );
 }

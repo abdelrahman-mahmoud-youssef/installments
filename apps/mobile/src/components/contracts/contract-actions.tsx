@@ -23,7 +23,8 @@ interface ContractActionsProps {
 
 export function ContractActions({ contract, isMenuOpen, onMenuClose }: ContractActionsProps) {
   const { t } = useI18n();
-  const { isAdmin } = useAuth();
+  const { isAdmin, canAct, can } = useAuth();
+  const canCancel = canAct('contracts') && can('cancelContract');
   const { showToast } = useToast();
   const cancelMutation = useCancelContract(contract.id);
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
@@ -63,7 +64,7 @@ export function ContractActions({ contract, isMenuOpen, onMenuClose }: ContractA
           {isAdmin ? (
             <ListRow icon="pricetag-outline" title={t('contractDetail.editTag')} onPress={() => open('tag')} />
           ) : null}
-          {isAdmin && isActive ? (
+          {canCancel && isActive ? (
             <ListRow
               icon="close-circle-outline"
               title={t('contractDetail.cancelContract')}

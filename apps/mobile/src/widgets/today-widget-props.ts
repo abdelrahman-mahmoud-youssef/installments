@@ -37,6 +37,8 @@ interface TodayWidgetContext {
   locale: Locale;
   isRTL: boolean;
   brandColor: BrandColorPreset | null;
+  showsFigures: boolean;
+  showsClaims: boolean;
 }
 
 const DEFAULT_ACCENT = lightColors.primary;
@@ -50,7 +52,7 @@ function hiddenRowsLabels(totalRows: number, t: TodayWidgetContext['t'], locale:
 
 export function buildTodayWidgetProps(
   dashboard: DashboardResponse | null,
-  { t, locale, isRTL, brandColor }: TodayWidgetContext,
+  { t, locale, isRTL, brandColor, showsFigures, showsClaims }: TodayWidgetContext,
 ): TodayWidgetProps {
   const dueToday = dashboard?.dueToday ?? [];
   const dueCount = formatNumber(dueToday.length, locale);
@@ -67,11 +69,13 @@ export function buildTodayWidgetProps(
     title: t('widget.dueToday'),
     signedOutLabel: t('widget.signedOut'),
     emptyLabel: t('widget.nothingDue'),
-    claimsLabel: t('widget.pendingClaims'),
+    claimsLabel: showsClaims ? t('widget.pendingClaims') : '',
     dueCount,
-    dueTotal: formatMoney(dashboard?.totalExpectedToday ?? 0, locale),
-    claimsCount,
-    inlineSummary: t('widget.inline', { due: dueCount, claims: claimsCount }),
+    dueTotal: showsFigures ? formatMoney(dashboard?.totalExpectedToday ?? 0, locale) : '',
+    claimsCount: showsClaims ? claimsCount : '',
+    inlineSummary: showsClaims
+      ? t('widget.inline', { due: dueCount, claims: claimsCount })
+      : t('widget.inlineDueOnly', { due: dueCount }),
     rows: dueToday.slice(0, TODAY_WIDGET_MAX_ROWS).map((installment) => ({
       name: installment.customerName,
       amount: formatMoney(remainingOf(installment), locale),

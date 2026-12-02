@@ -10,6 +10,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { AccessGate } from '@/components/ui/access-gate';
 import { DetailFallback } from '@/components/ui/detail-fallback';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
@@ -36,10 +37,21 @@ import { floatingActionClearance, radius, spacing, touchTarget } from '@/theme/t
 const HERO_ICON_SIZE = 56;
 
 export default function WalletDetailScreen() {
+  const { t } = useI18n();
+  const { canView } = useAuth();
+  return (
+    <AccessGate allowed={canView('wallets')} title={t('wallets.title')}>
+      <WalletDetailContent />
+    </AccessGate>
+  );
+}
+
+function WalletDetailContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const { colors } = useTheme();
-  const { isAdmin, canSeeWallets } = useAuth();
+  const { isAdmin, canAct } = useAuth();
+  const canLogTransaction = canAct('wallets');
   const router = useRouter();
   const [month, setMonth] = useState(currentMonthKey());
   const [search, setSearch] = useState('');
@@ -53,7 +65,7 @@ export default function WalletDetailScreen() {
 
   const methodsQuery = usePaymentMethods();
   const method = methodsQuery.data?.find((item) => item.id === id);
-  const isEnabled = canSeeWallets && method !== undefined;
+  const isEnabled = method !== undefined;
   const summaryQuery = usePaymentMethodMonthlySummary(id, month, isEnabled);
   const transactionsQuery = usePaymentMethodTransactions(id, { month, q: debouncedSearch || undefined }, isEnabled);
 
@@ -80,11 +92,9 @@ export default function WalletDetailScreen() {
     void transactionsQuery.refetch();
   };
 
-  if (!canSeeWallets || methodsQuery.isPending || !method) {
+  if (methodsQuery.isPending || !method) {
     return (
       <DetailFallback
-        isAllowed={canSeeWallets}
-        notAllowedMessage={t('wallets.adminOnly')}
         isPending={methodsQuery.isPending}
         error={methodsQuery.error}
         onRetry={() => void methodsQuery.refetch()}
@@ -143,7 +153,10 @@ export default function WalletDetailScreen() {
         keyExtractor={(transaction) => transaction.id}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: spacing.md, paddingBottom: spacing.xxxl + floatingActionClearance }}
+        contentContainerStyle={{
+          paddingTop: spacing.md,
+          paddingBottom: spacing.xxxl + (canLogTransaction ? floatingActionClearance : 0),
+        }}
         onEndReachedThreshold={0.4}
         onEndReached={() => {
           if (transactionsQuery.hasNextPage && !transactionsQuery.isFetchingNextPage) {
@@ -192,9 +205,11 @@ export default function WalletDetailScreen() {
         )}
       />
 
-      <FloatingActionBar>
-        <Button variant="glass" title={t('transactions.log')} icon="swap-vertical" onPress={() => setIsLogOpen(true)} />
-      </FloatingActionBar>
+      {canLogTransaction ? (
+        <FloatingActionBar>
+          <Button variant="glass" title={t('transactions.log')} icon="swap-vertical" onPress={() => setIsLogOpen(true)} />
+        </FloatingActionBar>
+      ) : null}
 
       <WalletActions
         method={isActionsOpen ? method : null}

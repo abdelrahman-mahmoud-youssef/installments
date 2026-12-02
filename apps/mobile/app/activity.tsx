@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { useAuth } from '@/auth/auth-context';
+import { AccessGate } from '@/components/ui/access-gate';
 import { AppText } from '@/components/ui/app-text';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -15,6 +17,16 @@ import { useTheme } from '@/theme/theme-context';
 import { spacing } from '@/theme/tokens';
 
 export default function ActivityScreen() {
+  const { t } = useI18n();
+  const { canView } = useAuth();
+  return (
+    <AccessGate allowed={canView('activityLog')} title={t('activity.title')}>
+      <ActivityList />
+    </AccessGate>
+  );
+}
+
+function ActivityList() {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const { data, isPending, error, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } =

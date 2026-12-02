@@ -1,9 +1,11 @@
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
+import { useAuth } from '@/auth/auth-context';
 import { CurrentReportStats } from '@/components/reports/current-report-stats';
 import { MonthlyReportStats } from '@/components/reports/monthly-report-stats';
 import { OverdueCustomersSection } from '@/components/reports/overdue-customers-section';
+import { AccessGate } from '@/components/ui/access-gate';
 import { ErrorState } from '@/components/ui/error-state';
 import { DataFreshness } from '@/components/ui/data-freshness';
 import { MonthSwitcher } from '@/components/ui/month-switcher';
@@ -17,6 +19,16 @@ import { spacing } from '@/theme/tokens';
 const PLACEHOLDER_OPACITY = 0.5;
 
 export default function ReportsScreen() {
+  const { t } = useI18n();
+  const { canView } = useAuth();
+  return (
+    <AccessGate allowed={canView('reports')} title={t('reports.title')}>
+      <ReportsContent />
+    </AccessGate>
+  );
+}
+
+function ReportsContent() {
   const { t } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();

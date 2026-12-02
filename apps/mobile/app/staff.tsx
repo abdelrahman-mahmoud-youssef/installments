@@ -2,9 +2,11 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { StaffMember } from '@/api/staff';
+import { useAuth } from '@/auth/auth-context';
+import { StaffAccessSheet } from '@/components/staff/staff-access-sheet';
 import { StaffCard } from '@/components/staff/staff-card';
 import { StaffFormSheet } from '@/components/staff/staff-form-sheet';
-import { StaffWalletAccessSheet } from '@/components/staff/staff-wallet-access-sheet';
+import { AccessGate } from '@/components/ui/access-gate';
 import { Button } from '@/components/ui/button';
 import { ConfirmSheet } from '@/components/ui/confirm-sheet';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -18,13 +20,23 @@ import { spacing } from '@/theme/tokens';
 
 export default function StaffScreen() {
   const { t } = useI18n();
+  const { isAdmin } = useAuth();
+  return (
+    <AccessGate allowed={isAdmin} title={t('staff.title')}>
+      <StaffList />
+    </AccessGate>
+  );
+}
+
+function StaffList() {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const { showToast } = useToast();
   const { data, isPending, error, refetch, isRefetching } = useStaff();
   const toggleMutation = useSetStaffActive();
   const [formVisible, setFormVisible] = useState(false);
   const [pendingDeactivation, setPendingDeactivation] = useState<StaffMember | null>(null);
-  const [walletAccessMember, setWalletAccessMember] = useState<StaffMember | null>(null);
+  const [accessMember, setAccessMember] = useState<StaffMember | null>(null);
 
   const setActive = (member: StaffMember, isActive: boolean) => {
     toggleMutation.mutate(
@@ -73,14 +85,14 @@ export default function StaffScreen() {
             member={item}
             disabled={toggleMutation.isPending}
             onToggleActive={(isActive) => requestToggle(item, isActive)}
-            onManageWallets={() => setWalletAccessMember(item)}
+            onManageAccess={() => setAccessMember(item)}
           />
         )}
       />
 
       <StaffFormSheet visible={formVisible} onClose={() => setFormVisible(false)} />
 
-      <StaffWalletAccessSheet member={walletAccessMember} onClose={() => setWalletAccessMember(null)} />
+      <StaffAccessSheet member={accessMember} onClose={() => setAccessMember(null)} />
 
       <ConfirmSheet
         visible={pendingDeactivation !== null}

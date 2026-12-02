@@ -13,6 +13,7 @@ import {
   useContractForm,
 } from '@/components/contracts/contract-form/use-contract-form';
 import { CustomerFormSheet } from '@/components/customers/customer-form-sheet';
+import { AccessGate } from '@/components/ui/access-gate';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { FloatingActionBar } from '@/components/ui/floating-action-bar';
@@ -49,10 +50,20 @@ function initialCustomerFrom(params: NewContractParams): SelectedCustomer | null
 }
 
 export default function NewContractScreen() {
+  const { t } = useI18n();
+  const { canAct } = useAuth();
+  return (
+    <AccessGate allowed={canAct('contracts')} title={t('contractForm.title')}>
+      <NewContractForm />
+    </AccessGate>
+  );
+}
+
+function NewContractForm() {
   const params = useLocalSearchParams<NewContractParams>();
   const { t, locale, isRTL } = useI18n();
   const { colors } = useTheme();
-  const { isAdmin } = useAuth();
+  const { isAdmin, canAct } = useAuth();
   const { showToast } = useToast();
   const router = useRouter();
   const [step, setStep] = useState<FormStep>('details');
@@ -169,7 +180,7 @@ export default function NewContractScreen() {
         selectedIds={values.customer ? [values.customer.id] : []}
         onClose={() => setOpenSheet(null)}
         onSelect={selectCustomer}
-        onCreateNew={() => setOpenSheet('newCustomer')}
+        onCreateNew={canAct('customers') ? () => setOpenSheet('newCustomer') : undefined}
       />
       <CustomerFormSheet
         visible={openSheet === 'newCustomer'}

@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/auth-context';
 import { OfferCard } from '@/components/offers/offer-card';
 import { OfferFormSheet } from '@/components/offers/offer-form-sheet';
 import { AppText } from '@/components/ui/app-text';
+import { AccessGate } from '@/components/ui/access-gate';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -34,8 +35,19 @@ const GRID_COLUMNS = 2;
 
 export default function OffersScreen() {
   const { t } = useI18n();
+  const { canView } = useAuth();
+  return (
+    <AccessGate allowed={canView('adsAndOffers')} title={t('offers.title')}>
+      <OffersList />
+    </AccessGate>
+  );
+}
+
+function OffersList() {
+  const { t } = useI18n();
   const { colors } = useTheme();
-  const { isAdmin } = useAuth();
+  const { canAct } = useAuth();
+  const canManage = canAct('adsAndOffers');
   const { showToast } = useToast();
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search);
@@ -48,10 +60,10 @@ export default function OffersScreen() {
   const [editingOffer, setEditingOffer] = useState<Offer | null>(null);
   const [pendingRemove, setPendingRemove] = useState<Offer | null>(null);
 
-  const query = useOffers({ q: debouncedSearch.trim() || undefined }, isAdmin);
+  const query = useOffers({ q: debouncedSearch.trim() || undefined });
   const { data, isPending, error, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } =
     query;
-  const branding = useBranding(isAdmin);
+  const branding = useBranding(canManage);
   const createMutation = useCreateOffer();
   const updateMutation = useUpdateOffer();
   const deleteMutation = useDeleteOffer();
@@ -98,11 +110,11 @@ export default function OffersScreen() {
       <Stack.Screen
         options={{
           title: t('offers.title'),
-          headerSearchBarOptions: isAdmin ? searchBarOptions : undefined,
+          headerSearchBarOptions: searchBarOptions,
         }}
       />
       <FlatList
-        data={isAdmin ? offers : []}
+        data={offers}
         keyExtractor={(offer) => offer.id}
         numColumns={GRID_COLUMNS}
         columnWrapperStyle={{ gap: spacing.md }}
@@ -110,7 +122,7 @@ export default function OffersScreen() {
         contentContainerStyle={{
           paddingHorizontal: spacing.xl,
           paddingTop: spacing.md,
-          paddingBottom: spacing.xxxl + floatingActionClearance,
+          paddingBottom: spacing.xxxl + (canManage ? floatingActionClearance : 0),
           gap: spacing.md,
           flexGrow: 1,
         }}
@@ -125,7 +137,7 @@ export default function OffersScreen() {
           <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={colors.textMuted} />
         }
         ListHeaderComponent={
-          isAdmin ? (
+          canManage ? (
             <Card>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
                 <View style={{ flex: 1, gap: 2 }}>
@@ -150,20 +162,18 @@ export default function OffersScreen() {
           ) : null
         }
         ListEmptyComponent={
-          !isAdmin ? (
-            <Card>
-              <AppText variant="caption" tone="muted">
-                {t('offers.adminOnly')}
-              </AppText>
-            </Card>
-          ) : isPending ? (
+          isPending ? (
             <SkeletonCardList count={3} rows={2} />
           ) : !data ? (
             <ErrorState error={error} onRetry={() => void refetch()} />
           ) : debouncedSearch.trim() ? (
             <EmptyState icon="search-outline" title={t('offers.emptySearch')} />
           ) : (
-            <EmptyState icon="pricetags-outline" title={t('offers.empty')} message={t('offers.emptyHint')} />
+            <EmptyState
+              icon="pricetags-outline"
+              title={t('offers.empty')}
+              message={canManage ? t('offers.emptyHint') : undefined}
+            />
           )
         }
         ListFooterComponent={
@@ -171,10 +181,12 @@ export default function OffersScreen() {
             <ActivityIndicator color={colors.textMuted} style={{ paddingVertical: spacing.lg }} />
           ) : null
         }
-        renderItem={({ item }) => <OfferCard offer={item} onPress={() => setActionOffer(item)} />}
+        renderItem={({ item }) => (
+          <OfferCard offer={item} onPress={canManage ? () => setActionOffer(item) : undefined} />
+        )}
       />
 
-      {isAdmin ? (
+      {canManage ? (
         <FloatingActionBar>
           <Button variant="glass" title={t('offers.newOffer')} icon="add-circle-outline" onPress={() => openForm(null)} />
         </FloatingActionBar>

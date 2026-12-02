@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/auth-context';
 import { ContactFormSheet } from '@/components/contacts/contact-form-sheet';
 import { ContactList } from '@/components/contacts/contact-list';
 import { AppText } from '@/components/ui/app-text';
+import { AccessGate } from '@/components/ui/access-gate';
 import { Button } from '@/components/ui/button';
 import { FloatingActionBar } from '@/components/ui/floating-action-bar';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -24,7 +25,17 @@ type Segment = 'wallets' | 'contacts';
 
 export default function WalletsScreen() {
   const { t } = useI18n();
-  const { isAdmin } = useAuth();
+  const { canView } = useAuth();
+  return (
+    <AccessGate allowed={canView('wallets')} title={t('wallets.title')}>
+      <WalletsAndContacts />
+    </AccessGate>
+  );
+}
+
+function WalletsAndContacts() {
+  const { t } = useI18n();
+  const { isAdmin, canAct } = useAuth();
   const { showToast } = useToast();
   const [segment, setSegment] = useState<Segment>('contacts');
   const [search, setSearch] = useState('');
@@ -39,6 +50,7 @@ export default function WalletsScreen() {
   const createContact = useCreateCounterparty();
 
   const isWallets = segment === 'wallets';
+  const canCreate = isWallets ? isAdmin : canAct('wallets');
   const { headerOptions, largeTitle, scrollProps } = useCollapsingLargeTitle(t('wallets.title'));
 
   const header = (
@@ -70,7 +82,7 @@ export default function WalletsScreen() {
         <ContactList header={header} search={debouncedSearch} scrollProps={scrollProps} />
       )}
 
-      {isAdmin || !isWallets ? (
+      {canCreate ? (
         <FloatingActionBar>
           <Button
             variant="glass"

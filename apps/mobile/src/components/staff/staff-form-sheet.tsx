@@ -4,10 +4,12 @@ import { ApiError } from '@/api/client';
 import { AppText } from '@/components/ui/app-text';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
+import { ChoiceChips } from '@/components/ui/choice-chips';
 import { TextField } from '@/components/ui/text-field';
 import { useToast } from '@/components/ui/toast-context';
 import { useCreateStaff } from '@/hooks/queries';
 import { useI18n } from '@/i18n/i18n-context';
+import { ACCESS_PRESETS, AccessPreset, DEFAULT_ACCESS_PRESET } from '@/lib/staff-access';
 import { isValidEmail, isValidPassword } from '@/lib/validation';
 import { spacing } from '@/theme/tokens';
 
@@ -25,6 +27,7 @@ export function StaffFormSheet({ visible, onClose }: StaffFormSheetProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [preset, setPreset] = useState<AccessPreset>(DEFAULT_ACCESS_PRESET);
   const [errors, setErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
@@ -32,6 +35,7 @@ export function StaffFormSheet({ visible, onClose }: StaffFormSheetProps) {
       setName('');
       setEmail('');
       setPassword('');
+      setPreset(DEFAULT_ACCESS_PRESET);
       setErrors({});
     }
   }, [visible]);
@@ -59,7 +63,7 @@ export function StaffFormSheet({ visible, onClose }: StaffFormSheetProps) {
       return;
     }
     try {
-      await createMutation.mutateAsync({ name: name.trim(), email: normalizedEmail, password });
+      await createMutation.mutateAsync({ name: name.trim(), email: normalizedEmail, password, preset });
       onClose();
       showToast(t('staff.added'));
     } catch (caught) {
@@ -93,6 +97,16 @@ export function StaffFormSheet({ visible, onClose }: StaffFormSheetProps) {
           autoCapitalize="none"
           secureToggle
         />
+        <View style={{ gap: spacing.xs }}>
+          <AppText variant="caption" tone="muted">
+            {t('access.presetsLabel')}
+          </AppText>
+          <ChoiceChips
+            options={ACCESS_PRESETS.map((value) => ({ value, label: t(`access.presets.${value}`) }))}
+            selected={preset}
+            onSelect={setPreset}
+          />
+        </View>
         {errors.api ? (
           <AppText variant="caption" tone="danger">
             {errors.api}

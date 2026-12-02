@@ -1,4 +1,5 @@
-import { WalletAccess } from './auth';
+import type { AccessPreset, AccessPresetProfiles } from '@/lib/staff-access';
+import { AccessProfile, WalletAccess } from './auth';
 import { apiClient } from './client';
 
 export interface StaffMember {
@@ -8,6 +9,9 @@ export interface StaffMember {
   isActive: boolean;
   walletAccess: WalletAccess;
   paymentMethodIds: string[];
+  access: AccessProfile;
+  preset: AccessPreset | null;
+  lastAppVersion: string | null;
   createdAt: string;
 }
 
@@ -20,6 +24,7 @@ export interface CreateStaffInput {
   name: string;
   email: string;
   password: string;
+  preset: AccessPreset;
 }
 
 export function listStaff(): Promise<StaffMember[]> {
@@ -36,4 +41,12 @@ export function setStaffActive(id: string, isActive: boolean): Promise<StaffMemb
 
 export function setStaffWalletAccess(id: string, input: StaffWalletAccessInput): Promise<StaffMember> {
   return apiClient.patch(`staff/${id}/wallet-access`, input);
+}
+
+export function listAccessPresets(): Promise<AccessPresetProfiles> {
+  return apiClient.get('staff/access-presets');
+}
+
+export function setStaffAccess(id: string, access: AccessProfile): Promise<StaffMember> {
+  return apiClient.put(`staff/${id}/access`, access);
 }

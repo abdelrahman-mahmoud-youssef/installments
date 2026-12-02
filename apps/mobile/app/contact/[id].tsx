@@ -11,6 +11,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { AccessGate } from '@/components/ui/access-gate';
 import { DetailFallback } from '@/components/ui/detail-fallback';
 import { ConfirmSheet } from '@/components/ui/confirm-sheet';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -45,18 +46,30 @@ type OpenSheet = 'edit' | 'adjust' | 'log' | 'remove' | null;
 const HERO_AVATAR_SIZE = 80;
 
 export default function ContactDetailScreen() {
+  const { t } = useI18n();
+  const { canView } = useAuth();
+  return (
+    <AccessGate allowed={canView('wallets')} title={t('wallets.contactsSegment')}>
+      <ContactDetailContent />
+    </AccessGate>
+  );
+}
+
+function ContactDetailContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const { colors } = useTheme();
-  const { isAdmin, canSeeWallets } = useAuth();
+  const { isAdmin, canAct, can } = useAuth();
+  const canLogTransaction = canAct('wallets');
+  const canAdjust = canLogTransaction && can('adjustWalletBalance');
   const { showToast } = useToast();
   const router = useRouter();
   const { shareStatement, canShare } = useShareStatement();
   const [month, setMonth] = useState(currentMonthKey());
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
 
-  const contactQuery = useCounterparty(id, canSeeWallets);
-  const historyQuery = useCounterpartyHistory(id, { month }, canSeeWallets && contactQuery.data !== undefined);
+  const contactQuery = useCounterparty(id);
+  const historyQuery = useCounterpartyHistory(id, { month }, contactQuery.data !== undefined);
   const updateMutation = useUpdateCounterparty();
   const deleteMutation = useDeleteCounterparty();
   const pinMutation = useSetCounterpartyPinned();
@@ -102,11 +115,9 @@ export default function ContactDetailScreen() {
       },
     );
 
-  if (!canSeeWallets || !contact) {
+  if (!contact) {
     return (
       <DetailFallback
-        isAllowed={canSeeWallets}
-        notAllowedMessage={t('wallets.adminOnly')}
         isPending={contactQuery.isPending}
         error={contactQuery.error}
         onRetry={() => void contactQuery.refetch()}
@@ -122,7 +133,7 @@ export default function ContactDetailScreen() {
         contact={contact}
         onCall={contact.phone ? () => void Linking.openURL(`tel:${contact.phone}`) : undefined}
         onShare={canShare ? () => void shareStatement(contact) : undefined}
-        onAdjust={isAdmin ? () => setOpenSheet('adjust') : undefined}
+        onAdjust={canAdjust ? () => setOpenSheet('adjust') : undefined}
         onEdit={isAdmin ? () => setOpenSheet('edit') : undefined}
       />
       <MonthSwitcher month={month} onChange={setMonth} />
@@ -168,7 +179,10 @@ export default function ContactDetailScreen() {
         data={history}
         keyExtractor={(item) => `${item.kind}-${item.id}`}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ paddingTop: spacing.md, paddingBottom: spacing.xxxl + floatingActionClearance }}
+        contentContainerStyle={{
+          paddingTop: spacing.md,
+          paddingBottom: spacing.xxxl + (canLogTransaction ? floatingActionClearance : 0),
+        }}
         onEndReachedThreshold={0.4}
         onEndReached={() => {
           if (historyQuery.hasNextPage && !historyQuery.isFetchingNextPage) {
@@ -220,9 +234,11 @@ export default function ContactDetailScreen() {
         )}
       />
 
-      <FloatingActionBar>
-        <Button variant="glass" title={t('transactions.log')} icon="swap-vertical" onPress={() => setOpenSheet('log')} />
-      </FloatingActionBar>
+      {canLogTransaction ? (
+        <FloatingActionBar>
+          <Button variant="glass" title={t('transactions.log')} icon="swap-vertical" onPress={() => setOpenSheet('log')} />
+        </FloatingActionBar>
+      ) : null}
 
       <LogTransactionSheet visible={openSheet === 'log'} counterparty={contact} onClose={closeSheet} />
       <AdjustmentSheet

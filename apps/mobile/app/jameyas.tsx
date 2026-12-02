@@ -4,9 +4,8 @@ import { ActivityIndicator, FlatList, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { JAMEYA_STATUSES, JameyaStatus } from '@/api/jameyas';
 import { useAuth } from '@/auth/auth-context';
-import { jameyaForbiddenMessage } from '@/components/jameyas/jameya-access';
+import { JameyaGate } from '@/components/jameyas/jameya-gate';
 import { JameyaListCard } from '@/components/jameyas/jameya-list-card';
-import { JameyaUnavailable } from '@/components/jameyas/jameya-unavailable';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
@@ -23,9 +22,20 @@ import { floatingActionClearance, spacing } from '@/theme/tokens';
 
 export default function JameyasScreen() {
   const { t } = useI18n();
+  const { canView } = useAuth();
+  return (
+    <JameyaGate allowed={canView('jameyas')} title={t('jameyas.title')}>
+      <JameyasList />
+    </JameyaGate>
+  );
+}
+
+function JameyasList() {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
-  const { canUseJameyas } = useAuth();
+  const { canAct } = useAuth();
+  const canCreate = canAct('jameyas');
   const [status, setStatus] = useState<JameyaStatus>('ACTIVE');
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search);
@@ -33,15 +43,10 @@ export default function JameyasScreen() {
     placeholder: t('jameyas.list.searchPlaceholder'),
     onSearch: setSearch,
   });
-  const query = useJameyas({ status, q: debouncedSearch || undefined }, canUseJameyas);
+  const query = useJameyas({ status, q: debouncedSearch || undefined });
   const { data, isPending, error, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } = query;
   const jameyas = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
-  const forbiddenMessage = jameyaForbiddenMessage(error);
   const openNewJameya = () => router.push('/jameya/new');
-
-  if (!canUseJameyas || forbiddenMessage) {
-    return <JameyaUnavailable title={t('jameyas.title')} message={forbiddenMessage ?? t('jameyas.notEnabled')} />;
-  }
 
   return (
     <>
@@ -69,7 +74,7 @@ export default function JameyasScreen() {
         contentContainerStyle={{
           paddingHorizontal: spacing.xl,
           paddingTop: spacing.md,
-          paddingBottom: spacing.xxxl + floatingActionClearance,
+          paddingBottom: spacing.xxxl + (canCreate ? floatingActionClearance : 0),
           gap: spacing.md,
           flexGrow: 1,
         }}
@@ -98,7 +103,7 @@ export default function JameyasScreen() {
             <EmptyState
               icon="people-circle-outline"
               title={t('jameyas.list.empty')}
-              message={t('jameyas.list.createPrompt')}
+              message={canCreate ? t('jameyas.list.createPrompt') : undefined}
             />
           )
         }
@@ -109,9 +114,11 @@ export default function JameyasScreen() {
         }
         renderItem={({ item }) => <JameyaListCard jameya={item} onPress={() => router.push(`/jameya/${item.id}`)} />}
       />
-      <FloatingActionBar>
-        <Button variant="glass" title={t('jameyas.newJameya')} icon="add-circle-outline" onPress={openNewJameya} />
-      </FloatingActionBar>
+      {canCreate ? (
+        <FloatingActionBar>
+          <Button variant="glass" title={t('jameyas.newJameya')} icon="add-circle-outline" onPress={openNewJameya} />
+        </FloatingActionBar>
+      ) : null}
     </>
   );
 }

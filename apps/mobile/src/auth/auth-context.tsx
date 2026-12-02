@@ -6,10 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { AppState } from 'react-native';
 import {
+  AccessAction,
+  AccessModule,
   CurrentUser,
   DeleteAccountInput,
   deleteAccount as requestAccountDeletion,
@@ -20,12 +23,21 @@ import {
   verifyTwoFactor,
 } from '@/api/auth';
 import {
+  isUpgradeRequiredError,
   NetworkError,
+  setAccessDeniedHandler,
   setAuthToken,
   setSubscriptionInactiveHandler,
   setUnauthorizedHandler,
+  setUpgradeRequiredHandler,
 } from '@/api/client';
-import { restoreQueryCache, startQueryCachePersistence, stopQueryCachePersistence } from '@/lib/query-persistence';
+import {
+  CacheOwner,
+  restoreQueryCache,
+  startQueryCachePersistence,
+  stopQueryCachePersistence,
+} from '@/lib/query-persistence';
+import { accessFingerprint, hasAccess } from '@/lib/staff-access';
 import { preferenceStorage, tokenStorage } from '@/lib/storage';
 import { forgetPushRegistration, unregisterFromPush } from '@/push/push-device';
 import { useTheme } from '@/theme/theme-context';
@@ -35,6 +47,14 @@ function cacheOwnerKey(user: CurrentUser): string {
   return `${user.tenantId}:${user.id}`;
 }
 
+function userAccessFingerprint(user: CurrentUser): string {
+  return accessFingerprint(user.role, user.walletAccess, user.access);
+}
+
+function cacheOwnerOf(user: CurrentUser): CacheOwner {
+  return { userKey: cacheOwnerKey(user), accessFingerprint: userAccessFingerprint(user) };
+}
+
 export type SignInResult = { status: 'authenticated' } | { status: 'twoFactor'; challengeToken: string };
 
 interface AuthContextValue {
@@ -42,9 +62,12 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isReady: boolean;
   isAdmin: boolean;
-  canSeeWallets: boolean;
-  canUseJameyas: boolean;
+  isJameyaEnabled: boolean;
+  canView: (module: AccessModule) => boolean;
+  canAct: (module: AccessModule) => boolean;
+  can: (action: AccessAction) => boolean;
   isSubscriptionExpired: boolean;
+  isUpgradeRequired: boolean;
   signIn: (email: string, password: string) => Promise<SignInResult>;
   register: (input: RegisterInput) => Promise<void>;
   completeTwoFactor: (challengeToken: string, code: string) => Promise<void>;
@@ -58,7 +81,10 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [isReady, setIsReady] = useState(false);
+  const [isUpgradeRequired, setIsUpgradeRequired] = useState(false);
   const queryClient = useQueryClient();
+  const pendingRefresh = useRef<Promise<void> | null>(null);
+  const persistedOwner = useRef<CacheOwner | null>(null);
   const { setBrandColor } = useTheme();
 
   useEffect(() => {
@@ -83,6 +109,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   useEffect(() => {
+    setUpgradeRequiredHandler(() => setIsUpgradeRequired(true));
+    return () => setUpgradeRequiredHandler(null);
+  }, []);
+
+  useEffect(() => {
     async function restoreSession(): Promise<void> {
       const token = await tokenStorage.get();
       if (!token) {
@@ -91,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuthToken(token);
       const snapshot = await userSnapshotStorage.get();
       if (snapshot && snapshot.subscription.status !== 'EXPIRED') {
-        await restoreQueryCache(cacheOwnerKey(snapshot));
+        await restoreQueryCache(cacheOwnerOf(snapshot));
         setUser(snapshot);
         getMe()
           .then(setUser)
@@ -103,12 +134,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       const currentUser = await getMe();
-      await restoreQueryCache(cacheOwnerKey(currentUser));
+      await restoreQueryCache(cacheOwnerOf(currentUser));
       setUser(currentUser);
     }
 
     restoreSession()
-      .catch((error: unknown) => (error instanceof NetworkError ? undefined : clearSession()))
+      .catch((error: unknown) =>
+        error instanceof NetworkError || isUpgradeRequiredError(error) ? undefined : clearSession(),
+      )
       .finally(() => setIsReady(true));
   }, [clearSession]);
 
@@ -118,12 +151,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user, isReady]);
 
-  const cacheOwner = user ? cacheOwnerKey(user) : null;
+  const ownerKey = user ? cacheOwnerKey(user) : null;
+  const ownerAccess = user ? userAccessFingerprint(user) : null;
   useEffect(() => {
-    if (isReady && cacheOwner) {
-      startQueryCachePersistence(cacheOwner);
+    if (!isReady || !ownerKey || !ownerAccess) {
+      return;
     }
-  }, [isReady, cacheOwner]);
+    const previous = persistedOwner.current;
+    if (previous && previous.userKey === ownerKey && previous.accessFingerprint !== ownerAccess) {
+      void queryClient.resetQueries();
+    }
+    const owner = { userKey: ownerKey, accessFingerprint: ownerAccess };
+    persistedOwner.current = owner;
+    startQueryCachePersistence(owner);
+  }, [isReady, ownerKey, ownerAccess, queryClient]);
 
   const adoptToken = useCallback(async (accessToken: string) => {
     setAuthToken(accessToken);
@@ -142,6 +183,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => setSubscriptionInactiveHandler(null);
   }, [refreshUser]);
+
+  useEffect(() => {
+    setAccessDeniedHandler(() => {
+      if (pendingRefresh.current) {
+        return;
+      }
+      pendingRefresh.current = refreshUser()
+        .catch(() => undefined)
+        .finally(() => {
+          pendingRefresh.current = null;
+        });
+    });
+    return () => setAccessDeniedHandler(null);
+  }, [refreshUser]);
+
+  const access = user?.access;
+  const canView = useCallback((module: AccessModule) => hasAccess(access, module, 'VIEW'), [access]);
+  const canAct = useCallback((module: AccessModule) => hasAccess(access, module, 'ACT'), [access]);
+  const can = useCallback((action: AccessAction) => access?.actions[action] === true, [access]);
 
   const isSignedIn = user !== null;
   useEffect(() => {
@@ -205,9 +265,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: user !== null,
       isReady,
       isAdmin: user?.role === 'ADMIN',
-      canSeeWallets: user?.walletAccess === 'ALL' || user?.walletAccess === 'SELECTED',
-      canUseJameyas: user?.tenant.jameyaEnabled === true,
+      isJameyaEnabled: user?.tenant.jameyaEnabled === true,
+      canView,
+      canAct,
+      can,
       isSubscriptionExpired: user?.subscription.status === 'EXPIRED',
+      isUpgradeRequired,
       signIn,
       register: registerAccount,
       completeTwoFactor,
@@ -215,7 +278,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       deleteAccount,
       refreshUser,
     }),
-    [user, isReady, signIn, registerAccount, completeTwoFactor, signOut, deleteAccount, refreshUser],
+    [
+      user,
+      isReady,
+      canView,
+      canAct,
+      can,
+      isUpgradeRequired,
+      signIn,
+      registerAccount,
+      completeTwoFactor,
+      signOut,
+      deleteAccount,
+      refreshUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

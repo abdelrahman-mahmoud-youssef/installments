@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { JameyaCycle, JameyaMember } from '@/api/jameyas';
 import { useAuth } from '@/auth/auth-context';
-import { jameyaForbiddenMessage } from '@/components/jameyas/jameya-access';
 import { JameyaActions } from '@/components/jameyas/jameya-actions';
 import { JameyaCollectSheet } from '@/components/jameyas/jameya-collect-sheet';
 import { JameyaCurrentTurnCard } from '@/components/jameyas/jameya-current-turn-card';
+import { JameyaGate } from '@/components/jameyas/jameya-gate';
 import { JameyaMemberSheet } from '@/components/jameyas/jameya-member-sheet';
 import { JameyaMembersStatements } from '@/components/jameyas/jameya-members-statements';
 import { JameyaMembersGrid } from '@/components/jameyas/jameya-members-grid';
@@ -39,25 +39,34 @@ type DetailTab = 'current' | 'details';
 type OpenSheet = 'payment' | 'payout' | 'grid' | 'payments' | null;
 
 export default function JameyaDetailScreen() {
+  const { t } = useI18n();
+  const { canView } = useAuth();
+  return (
+    <JameyaGate allowed={canView('jameyas')} title={t('jameyas.title')}>
+      <JameyaDetailContent />
+    </JameyaGate>
+  );
+}
+
+function JameyaDetailContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, locale } = useI18n();
   const { colors } = useTheme();
-  const { isAdmin, canUseJameyas } = useAuth();
-  const { data, dataUpdatedAt, isPending, isError, error, refetch, isRefetching } = useJameya(id, canUseJameyas);
+  const { isAdmin, canAct, can } = useAuth();
+  const canRecord = canAct('jameyas');
+  const canHandOver = canRecord && can('handOverJameyaPayout');
+  const { data, dataUpdatedAt, isPending, isError, error, refetch, isRefetching } = useJameya(id);
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
   const [payoutTarget, setPayoutTarget] = useState<{ cycle: JameyaCycle; customerId: string } | null>(null);
   const [memberId, setMemberId] = useState<string | null>(null);
   const [tab, setTab] = useState<DetailTab>('current');
   const [collectMember, setCollectMember] = useState<JameyaMember | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const forbiddenMessage = jameyaForbiddenMessage(error);
   const closeSheet = () => setOpenSheet(null);
 
-  if (!canUseJameyas || forbiddenMessage || !data) {
+  if (!data) {
     return (
       <DetailFallback
-        isAllowed={canUseJameyas && !forbiddenMessage}
-        notAllowedMessage={forbiddenMessage ?? t('jameyas.notEnabled')}
         isPending={isPending}
         error={error}
         onRetry={() => void refetch()}
@@ -68,7 +77,8 @@ export default function JameyaDetailScreen() {
   }
 
   const currentTurn = findCurrentTurn(data);
-  const canRecordPayment = data.status === 'ACTIVE' && data.members.some((member) => member.remainingAmount > 0);
+  const canRecordPayment =
+    canRecord && data.status === 'ACTIVE' && data.members.some((member) => member.remainingAmount > 0);
 
   const startPayout = (cycle: JameyaCycle, customerId: string) => {
     setPayoutTarget({ cycle, customerId });
@@ -136,7 +146,7 @@ export default function JameyaDetailScreen() {
           <>
             <View style={{ gap: spacing.md }}>
               <SectionHeader title={t(`jameyas.detail.currentTitle.${data.recurrenceType}`)} />
-              <JameyaCurrentTurnCard jameya={data} canManage={isAdmin} onHandOver={startPayout} />
+              <JameyaCurrentTurnCard jameya={data} canManage={canHandOver} onHandOver={startPayout} />
             </View>
             {currentTurn ? (
               <View style={{ gap: spacing.md }}>
@@ -146,7 +156,7 @@ export default function JameyaDetailScreen() {
                     jameya={data}
                     cycle={currentTurn}
                     onOpenMember={setMemberId}
-                    onCollect={data.status === 'ACTIVE' ? setCollectMember : undefined}
+                    onCollect={canRecord && data.status === 'ACTIVE' ? setCollectMember : undefined}
                   />
                 </Card>
               </View>
@@ -161,7 +171,12 @@ export default function JameyaDetailScreen() {
 
             <View style={{ gap: spacing.md }}>
               <SectionHeader title={t('jameyas.detail.turnsTitle')} />
-              <JameyaTurnsList jameya={data} canManage={isAdmin} onHandOver={startPayout} onOpenMember={setMemberId} />
+              <JameyaTurnsList
+                jameya={data}
+                canManage={canHandOver}
+                onHandOver={startPayout}
+                onOpenMember={setMemberId}
+              />
             </View>
 
             <View style={{ gap: spacing.md }}>
@@ -207,17 +222,17 @@ export default function JameyaDetailScreen() {
       <JameyaMemberSheet jameya={data} customerId={memberId} onClose={() => setMemberId(null)} />
       <JameyaCollectSheet jameya={data} member={collectMember} onClose={() => setCollectMember(null)} />
       <JameyaPaymentSheet visible={openSheet === 'payment'} jameya={data} onClose={closeSheet} />
+      {canHandOver ? (
+        <JameyaPayoutSheet
+          visible={openSheet === 'payout'}
+          jameya={data}
+          cycle={payoutTarget?.cycle ?? null}
+          holderId={payoutTarget?.customerId ?? null}
+          onClose={closeSheet}
+        />
+      ) : null}
       {isAdmin ? (
-        <>
-          <JameyaPayoutSheet
-            visible={openSheet === 'payout'}
-            jameya={data}
-            cycle={payoutTarget?.cycle ?? null}
-            holderId={payoutTarget?.customerId ?? null}
-            onClose={closeSheet}
-          />
-          <JameyaActions jameya={data} isMenuOpen={isMenuOpen} onMenuClose={() => setIsMenuOpen(false)} />
-        </>
+        <JameyaActions jameya={data} isMenuOpen={isMenuOpen} onMenuClose={() => setIsMenuOpen(false)} />
       ) : null}
     </>
   );

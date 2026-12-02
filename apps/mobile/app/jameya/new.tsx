@@ -11,7 +11,7 @@ import { JameyaMembersStep } from '@/components/jameyas/jameya-form/jameya-membe
 import { JameyaOrderStep } from '@/components/jameyas/jameya-form/jameya-order-step';
 import { JameyaReviewStep } from '@/components/jameyas/jameya-form/jameya-review-step';
 import { JameyaFormField, useJameyaForm } from '@/components/jameyas/jameya-form/use-jameya-form';
-import { JameyaUnavailable } from '@/components/jameyas/jameya-unavailable';
+import { JameyaGate } from '@/components/jameyas/jameya-gate';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { FloatingActionBar } from '@/components/ui/floating-action-bar';
@@ -34,9 +34,18 @@ const FORM_STEPS: FormStep[] = ['details', 'members', 'order', 'review'];
 const PREVIEW_DEBOUNCE_MS = 400;
 
 export default function NewJameyaScreen() {
+  const { t } = useI18n();
+  const { canAct } = useAuth();
+  return (
+    <JameyaGate allowed={canAct('jameyas')} title={t('jameyas.new.title')}>
+      <NewJameyaForm />
+    </JameyaGate>
+  );
+}
+
+function NewJameyaForm() {
   const { t, locale, isRTL } = useI18n();
   const { colors } = useTheme();
-  const { canUseJameyas } = useAuth();
   const { showToast } = useToast();
   const router = useRouter();
   const form = useJameyaForm();
@@ -55,10 +64,6 @@ export default function NewJameyaScreen() {
   const livePreview = useJameyaPreview(
     livePreviewRequest === null ? null : (JSON.parse(livePreviewRequest) as CreateJameyaInput),
   );
-
-  if (!canUseJameyas) {
-    return <JameyaUnavailable title={t('jameyas.new.title')} message={t('jameyas.notEnabled')} />;
-  }
 
   const stepIndex = FORM_STEPS.indexOf(step);
   const isBusy = previewJameya.isPending || createJameya.isPending;

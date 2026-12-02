@@ -15,16 +15,13 @@ interface StaffCardProps {
   member: StaffMember;
   disabled: boolean;
   onToggleActive: (isActive: boolean) => void;
-  onManageWallets: () => void;
+  onManageAccess: () => void;
 }
 
-export function StaffCard({ member, disabled, onToggleActive, onManageWallets }: StaffCardProps) {
+export function StaffCard({ member, disabled, onToggleActive, onManageAccess }: StaffCardProps) {
   const { t, locale } = useI18n();
   const { colors, fontSize } = useTheme();
-  const walletAccessLabel =
-    member.walletAccess === 'SELECTED'
-      ? t('staff.walletAccessSelected', { count: String(member.paymentMethodIds.length) })
-      : t(member.walletAccess === 'ALL' ? 'staff.walletAccessAll' : 'staff.walletAccessNone');
+  const accessLabel = member.preset ? t(`access.presets.${member.preset}`) : t('access.customSummary');
 
   return (
     <Card>
@@ -57,9 +54,9 @@ export function StaffCard({ member, disabled, onToggleActive, onManageWallets }:
         />
       </View>
       <PressableScale
-        onPress={onManageWallets}
+        onPress={onManageAccess}
         accessibilityRole="button"
-        accessibilityLabel={`${t('staff.walletAccess')}: ${walletAccessLabel}`}
+        accessibilityLabel={`${t('access.title')}: ${accessLabel}`}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -70,12 +67,12 @@ export function StaffCard({ member, disabled, onToggleActive, onManageWallets }:
           borderTopColor: colors.border,
         }}
       >
-        <Ionicons name="wallet-outline" size={fontSize('lg')} color={colors.textMuted} />
+        <Ionicons name="key-outline" size={fontSize('lg')} color={colors.textMuted} />
         <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
-          {t('staff.walletAccess')}
+          {t('access.title')}
         </AppText>
         <AppText variant="caption" numberOfLines={1}>
-          {walletAccessLabel}
+          {accessLabel}
         </AppText>
         <Ionicons name="chevron-forward" size={fontSize('md')} color={colors.textFaint} />
       </PressableScale>

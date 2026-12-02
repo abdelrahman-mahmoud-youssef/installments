@@ -9,6 +9,7 @@ import {
 import { ApiError } from '@/api/client';
 import { useAuth } from '@/auth/auth-context';
 import { SubscriberPickerSheet } from '@/components/announcements/subscriber-picker-sheet';
+import { AccessGate } from '@/components/ui/access-gate';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { FloatingActionBar } from '@/components/ui/floating-action-bar';
@@ -28,9 +29,18 @@ import { useTheme } from '@/theme/theme-context';
 import { floatingActionClearance, spacing } from '@/theme/tokens';
 
 export default function NewAnnouncementScreen() {
+  const { t } = useI18n();
+  const { canAct } = useAuth();
+  return (
+    <AccessGate allowed={canAct('adsAndOffers')} title={t('announcements.composeTitle')}>
+      <AnnouncementComposer />
+    </AccessGate>
+  );
+}
+
+function AnnouncementComposer() {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
-  const { isAdmin } = useAuth();
   const { showToast } = useToast();
   const router = useRouter();
   const createMutation = useCreateAnnouncement();
@@ -85,19 +95,6 @@ export default function NewAnnouncementScreen() {
       setApiError(caught instanceof ApiError ? caught.message : t('common.genericError'));
     }
   };
-
-  if (!isAdmin) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.xl }}>
-        <Stack.Screen options={{ title: t('announcements.composeTitle') }} />
-        <Card>
-          <AppText variant="caption" tone="muted">
-            {t('announcements.adminOnly')}
-          </AppText>
-        </Card>
-      </View>
-    );
-  }
 
   const generalError =
     draftError === 'contentRequired' || draftError === 'selectionRequired' ? t(`announcements.${draftError}`) : apiError;

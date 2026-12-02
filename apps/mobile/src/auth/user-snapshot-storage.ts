@@ -15,7 +15,11 @@ function isCurrentUser(value: unknown): value is CurrentUser {
     typeof candidate.tenant === 'object' &&
     candidate.tenant !== null &&
     typeof candidate.subscription === 'object' &&
-    candidate.subscription !== null
+    candidate.subscription !== null &&
+    typeof candidate.access === 'object' &&
+    candidate.access !== null &&
+    typeof candidate.access.modules === 'object' &&
+    typeof candidate.access.actions === 'object'
   );
 }
 

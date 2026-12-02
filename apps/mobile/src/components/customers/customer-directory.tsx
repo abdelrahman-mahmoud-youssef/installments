@@ -2,6 +2,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { CustomerKind, CustomerListItem } from '@/api/customers';
+import { useAuth } from '@/auth/auth-context';
 import { Button } from '@/components/ui/button';
 import { ConfirmSheet } from '@/components/ui/confirm-sheet';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -13,6 +14,7 @@ import { useToast } from '@/components/ui/toast-context';
 import { useCreateCustomer, useCustomers, useDeleteCustomer } from '@/hooks/queries';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useI18n } from '@/i18n/i18n-context';
+import { CUSTOMER_KIND_MODULE } from '@/lib/staff-access';
 import { useCollapsingLargeTitle } from '@/navigation/use-collapsing-large-title';
 import { useHeaderSearchBarOptions } from '@/navigation/use-header-search-bar-options';
 import { useTheme } from '@/theme/theme-context';
@@ -39,6 +41,9 @@ export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
+  const { canAct, can } = useAuth();
+  const canManage = canAct(CUSTOMER_KIND_MODULE[kind]);
+  const canDelete = canManage && can('deleteCustomer');
   const copyKeys = customerKindCopyKeys[kind];
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<CustomerFilter>('active');
@@ -94,7 +99,7 @@ export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           paddingTop: spacing.md,
-          paddingBottom: spacing.xxxl + floatingActionClearance,
+          paddingBottom: spacing.xxxl + (canManage ? floatingActionClearance : 0),
           gap: spacing.md,
           flexGrow: 1,
         }}
@@ -131,8 +136,8 @@ export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
                 icon="people-outline"
                 title={t(copyKeys.empty)}
                 message={t(copyKeys.emptyHint)}
-                actionTitle={t(copyKeys.newAction)}
-                onAction={() => setIsFormOpen(true)}
+                actionTitle={canManage ? t(copyKeys.newAction) : undefined}
+                onAction={canManage ? () => setIsFormOpen(true) : undefined}
               />
             )}
           </View>
@@ -147,19 +152,21 @@ export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
             <CustomerCard
               customer={item}
               onPress={() => router.push(`/customer/${item.id}`)}
-              onLongPress={item.status === 'ACTIVE' ? () => setPendingDelete(item) : undefined}
+              onLongPress={canDelete && item.status === 'ACTIVE' ? () => setPendingDelete(item) : undefined}
             />
           </View>
         )}
       />
-      <FloatingActionBar>
-        <Button
-          variant="glass"
-          title={t(copyKeys.newAction)}
-          icon="person-add-outline"
-          onPress={() => setIsFormOpen(true)}
-        />
-      </FloatingActionBar>
+      {canManage ? (
+        <FloatingActionBar>
+          <Button
+            variant="glass"
+            title={t(copyKeys.newAction)}
+            icon="person-add-outline"
+            onPress={() => setIsFormOpen(true)}
+          />
+        </FloatingActionBar>
+      ) : null}
       <CustomerFormSheet
         visible={isFormOpen}
         kind={kind}

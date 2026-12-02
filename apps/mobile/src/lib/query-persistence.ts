@@ -2,8 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { DehydrateOptions, Query } from '@tanstack/react-query';
 import { persistQueryClientRestore, persistQueryClientSubscribe } from '@tanstack/react-query-persist-client';
-import Constants from 'expo-constants';
 import { decryptText, discardCacheKey, encryptText } from './cache-encryption';
+import { appVersion } from './config';
 import { CACHE_MAX_AGE_MS, queryClient } from './query-client';
 
 const CACHE_STORAGE_KEY = 'qistak.query-cache';
@@ -78,8 +78,13 @@ const persister = createAsyncStoragePersister({
   throttleTime: PERSIST_THROTTLE_MS,
 });
 
-function buildBuster(userKey: string): string {
-  return `${Constants.expoConfig?.version ?? 'development'}:${userKey}`;
+export interface CacheOwner {
+  userKey: string;
+  accessFingerprint: string;
+}
+
+function buildBuster({ userKey, accessFingerprint }: CacheOwner): string {
+  return `${appVersion ?? 'development'}:${userKey}:${accessFingerprint}`;
 }
 
 function utcDayOf(timestamp: number): string {
@@ -94,13 +99,13 @@ function dropSameDayQueriesFromEarlierDays(): void {
   });
 }
 
-export async function restoreQueryCache(userKey: string): Promise<void> {
+export async function restoreQueryCache(owner: CacheOwner): Promise<void> {
   try {
     await persistQueryClientRestore({
       queryClient,
       persister,
       maxAge: CACHE_MAX_AGE_MS,
-      buster: buildBuster(userKey),
+      buster: buildBuster(owner),
     });
     dropSameDayQueriesFromEarlierDays();
   } catch (error) {
@@ -108,13 +113,13 @@ export async function restoreQueryCache(userKey: string): Promise<void> {
   }
 }
 
-export function startQueryCachePersistence(userKey: string): void {
+export function startQueryCachePersistence(owner: CacheOwner): void {
   stopSubscription?.();
   isWritingEnabled = true;
   stopSubscription = persistQueryClientSubscribe({
     queryClient,
     persister,
-    buster: buildBuster(userKey),
+    buster: buildBuster(owner),
     dehydrateOptions,
   });
 }

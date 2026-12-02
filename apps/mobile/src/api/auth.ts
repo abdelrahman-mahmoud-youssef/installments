@@ -24,6 +24,31 @@ export interface CurrentUserSubscription {
 
 export type WalletAccess = 'NONE' | 'ALL' | 'SELECTED';
 
+export const ACCESS_MODULES = [
+  'customers',
+  'contracts',
+  'paymentClaims',
+  'jameyas',
+  'wallets',
+  'reports',
+  'dashboard',
+  'adsAndOffers',
+  'activityLog',
+] as const;
+
+export type AccessModule = (typeof ACCESS_MODULES)[number];
+
+export const ACCESS_ACTIONS = ['handOverJameyaPayout', 'cancelContract', 'adjustWalletBalance', 'deleteCustomer'] as const;
+
+export type AccessAction = (typeof ACCESS_ACTIONS)[number];
+
+export type AccessLevel = 'HIDDEN' | 'VIEW' | 'ACT';
+
+export interface AccessProfile {
+  modules: Record<AccessModule, AccessLevel>;
+  actions: Record<AccessAction, boolean>;
+}
+
 export interface CurrentUser {
   id: string;
   name: string;
@@ -31,6 +56,7 @@ export interface CurrentUser {
   tenantId: string;
   role: Role;
   walletAccess: WalletAccess;
+  access: AccessProfile;
   twoFactorEnabled: boolean;
   tenant: CurrentUserTenant;
   subscription: CurrentUserSubscription;

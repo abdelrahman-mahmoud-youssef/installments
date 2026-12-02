@@ -22,7 +22,7 @@ interface CustomerPickerSheetProps {
   selectedIds: readonly string[];
   onClose: () => void;
   onSelect: (customer: CustomerListItem) => void;
-  onCreateNew: () => void;
+  onCreateNew?: () => void;
 }
 
 export function CustomerPickerSheet({
@@ -51,7 +51,9 @@ export function CustomerPickerSheet({
           onChangeText={setSearch}
           autoCorrect={false}
         />
-        <Button title={t(copyKeys.formNewTitle)} icon="person-add-outline" variant="secondary" onPress={onCreateNew} />
+        {onCreateNew ? (
+          <Button title={t(copyKeys.formNewTitle)} icon="person-add-outline" variant="secondary" onPress={onCreateNew} />
+        ) : null}
         {query.isPending ? <ActivityIndicator color={colors.textMuted} style={{ paddingVertical: spacing.lg }} /> : null}
         {!query.isPending && customers.length === 0 ? (
           <AppText variant="caption" tone="muted" align="center">

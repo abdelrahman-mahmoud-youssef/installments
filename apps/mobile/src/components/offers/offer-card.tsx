@@ -14,7 +14,7 @@ import { radius, spacing } from '@/theme/tokens';
 
 interface OfferCardProps {
   offer: Offer;
-  onPress: () => void;
+  onPress?: () => void;
 }
 
 const COVER_ASPECT_RATIO = 4 / 5;
@@ -26,7 +26,13 @@ export function OfferCard({ offer, onPress }: OfferCardProps) {
   const cover = offer.images[0];
 
   return (
-    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={offer.title} style={{ flex: 1 }}>
+    <PressableScale
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={offer.title}
+      style={{ flex: 1 }}
+    >
       <Card padded={false} style={{ overflow: 'hidden' }}>
         <View style={{ aspectRatio: COVER_ASPECT_RATIO, backgroundColor: colors.surfaceMuted }}>
           {cover ? (

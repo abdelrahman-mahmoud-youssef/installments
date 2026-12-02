@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { PaymentClaim } from '@/api/payment-claims';
+import { useAuth } from '@/auth/auth-context';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/i18n-context';
@@ -21,6 +22,8 @@ interface ClaimReviewSheetProps {
 export function ClaimReviewSheet({ claim, onClose }: ClaimReviewSheetProps) {
   const { t } = useI18n();
   const router = useRouter();
+  const { canAct } = useAuth();
+  const canReview = canAct('paymentClaims');
   const [mode, setMode] = useState<ReviewMode>('approve');
 
   useEffect(() => {
@@ -35,6 +38,9 @@ export function ClaimReviewSheet({ claim, onClose }: ClaimReviewSheetProps) {
   const renderActions = (current: PaymentClaim) => {
     if (current.status !== 'PENDING') {
       return <ClaimOutcome claim={current} />;
+    }
+    if (!canReview) {
+      return null;
     }
     if (mode === 'decline') {
       return <ClaimDeclinePanel claim={current} onDeclined={onClose} onBack={() => setMode('approve')} />;

@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { useAuth } from '@/auth/auth-context';
 import { AnnouncementCard } from '@/components/announcements/announcement-card';
+import { AccessGate } from '@/components/ui/access-gate';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { FloatingActionBar } from '@/components/ui/floating-action-bar';
@@ -16,8 +17,19 @@ import { floatingActionClearance, spacing } from '@/theme/tokens';
 
 export default function AnnouncementsScreen() {
   const { t } = useI18n();
+  const { canView } = useAuth();
+  return (
+    <AccessGate allowed={canView('adsAndOffers')} title={t('announcements.title')}>
+      <AnnouncementsList />
+    </AccessGate>
+  );
+}
+
+function AnnouncementsList() {
+  const { t } = useI18n();
   const { colors } = useTheme();
-  const { isAdmin } = useAuth();
+  const { canAct } = useAuth();
+  const canCompose = canAct('adsAndOffers');
   const router = useRouter();
   const { data, isPending, error, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useAnnouncements();
@@ -33,7 +45,7 @@ export default function AnnouncementsScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           padding: spacing.xl,
-          paddingBottom: spacing.xxxl + (isAdmin ? floatingActionClearance : 0),
+          paddingBottom: spacing.xxxl + (canCompose ? floatingActionClearance : 0),
           gap: spacing.md,
           flexGrow: 1,
         }}
@@ -47,9 +59,11 @@ export default function AnnouncementsScreen() {
           <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={colors.textMuted} />
         }
         ListHeaderComponent={
-          <AppText variant="caption" tone="muted">
-            {isAdmin ? t('announcements.subtitle') : t('announcements.adminOnly')}
-          </AppText>
+          canCompose ? (
+            <AppText variant="caption" tone="muted">
+              {t('announcements.subtitle')}
+            </AppText>
+          ) : null
         }
         ListEmptyComponent={
           isPending ? (
@@ -72,7 +86,7 @@ export default function AnnouncementsScreen() {
         renderItem={({ item }) => <AnnouncementCard announcement={item} />}
       />
 
-      {isAdmin ? (
+      {canCompose ? (
         <FloatingActionBar>
           <Button
             variant="glass"

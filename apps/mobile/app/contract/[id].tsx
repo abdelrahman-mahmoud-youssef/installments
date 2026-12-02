@@ -9,6 +9,7 @@ import { ContractPaymentsList } from '@/components/contracts/contract-payments-l
 import { ContractSummaryCard } from '@/components/contracts/contract-summary-card';
 import { InstallmentScheduleList } from '@/components/contracts/installment-schedule-list';
 import { RecordPaymentSheet } from '@/components/contracts/record-payment-sheet';
+import { AccessGate } from '@/components/ui/access-gate';
 import { AppText } from '@/components/ui/app-text';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -27,10 +28,21 @@ import { floatingActionClearance, spacing } from '@/theme/tokens';
 import { isolateLtr } from '@/lib/format';
 
 export default function ContractDetailScreen() {
+  const { t } = useI18n();
+  const { canView } = useAuth();
+  return (
+    <AccessGate allowed={canView('contracts')} title={t('contracts.title')}>
+      <ContractDetailContent />
+    </AccessGate>
+  );
+}
+
+function ContractDetailContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const { colors } = useTheme();
-  const { isAdmin, canSeeWallets } = useAuth();
+  const { canView, canAct } = useAuth();
+  const canOpenCustomer = canView('customers');
   const router = useRouter();
   const { showToast } = useToast();
   const { data, dataUpdatedAt, isPending, isError, error, refetch, isRefetching } = useContract(id);
@@ -76,7 +88,11 @@ export default function ContractDetailScreen() {
 
             <View style={{ gap: spacing.md }}>
               <SectionHeader title={t('contracts.customerSection')} />
-              <PressableScale onPress={() => router.push(`/customer/${data.customer.id}`)} accessibilityRole="button">
+              <PressableScale
+                onPress={() => router.push(`/customer/${data.customer.id}`)}
+                disabled={!canOpenCustomer}
+                accessibilityRole={canOpenCustomer ? 'button' : undefined}
+              >
                 <Card>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
                     <Avatar name={data.customer.name} photoUrl={data.customer.photoUrl} />
@@ -103,13 +119,13 @@ export default function ContractDetailScreen() {
 
             <View style={{ gap: spacing.md }}>
               <SectionHeader title={t('contracts.paymentsSection')} />
-              <ContractPaymentsList payments={data.payments} canSeeWallets={canSeeWallets} />
+              <ContractPaymentsList payments={data.payments} canSeeWallets={canView('wallets')} />
             </View>
           </>
         ) : null}
       </ScrollView>
 
-      {data?.status === 'ACTIVE' ? (
+      {data?.status === 'ACTIVE' && canAct('contracts') ? (
         <FloatingActionBar>
           <Button
             variant="glass"

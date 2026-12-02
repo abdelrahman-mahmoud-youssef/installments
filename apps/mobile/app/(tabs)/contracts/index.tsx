@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/auth-context';
 import { ContractCard } from '@/components/contracts/contract-card';
 import { ContractTagFilterButton } from '@/components/contracts/contract-tag-filter-button';
 import { ContractTagFilterSheet } from '@/components/contracts/contract-tag-filter-sheet';
+import { AccessGate } from '@/components/ui/access-gate';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
@@ -24,8 +25,19 @@ type ContractFilter = 'all' | ContractStatus | 'delayed';
 
 export default function ContractsScreen() {
   const { t } = useI18n();
+  const { canView } = useAuth();
+  return (
+    <AccessGate allowed={canView('contracts')} title={t('contracts.title')}>
+      <ContractsList />
+    </AccessGate>
+  );
+}
+
+function ContractsList() {
+  const { t } = useI18n();
   const { colors } = useTheme();
-  const { isAdmin } = useAuth();
+  const { isAdmin, canAct } = useAuth();
+  const canCreate = canAct('contracts');
   const router = useRouter();
   const [filter, setFilter] = useState<ContractFilter>('ACTIVE');
   const [tag, setTag] = useState<string | null>(null);
@@ -105,8 +117,8 @@ export default function ContractsScreen() {
                 icon="document-text-outline"
                 title={t('contracts.empty')}
                 message={t('contracts.emptyHint')}
-                actionTitle={t('contractForm.title')}
-                onAction={openNewContract}
+                actionTitle={canCreate ? t('contractForm.title') : undefined}
+                onAction={canCreate ? openNewContract : undefined}
               />
             )}
           </View>
@@ -122,20 +134,24 @@ export default function ContractsScreen() {
           </View>
         )}
       />
-      <FloatingActionBar>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Button
-            variant="glass"
-            title={t('contractForm.title')}
-            icon="add-circle-outline"
-            onPress={openNewContract}
-            style={{ flex: 1 }}
-          />
-          {tags.length > 0 ? (
-            <ContractTagFilterButton isFiltering={tag !== null} onPress={() => setIsTagFilterOpen(true)} />
-          ) : null}
-        </View>
-      </FloatingActionBar>
+      {canCreate || tags.length > 0 ? (
+        <FloatingActionBar>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            {canCreate ? (
+              <Button
+                variant="glass"
+                title={t('contractForm.title')}
+                icon="add-circle-outline"
+                onPress={openNewContract}
+                style={{ flex: 1 }}
+              />
+            ) : null}
+            {tags.length > 0 ? (
+              <ContractTagFilterButton isFiltering={tag !== null} onPress={() => setIsTagFilterOpen(true)} />
+            ) : null}
+          </View>
+        </FloatingActionBar>
+      ) : null}
       <ContractTagFilterSheet
         visible={isTagFilterOpen}
         tags={tags}

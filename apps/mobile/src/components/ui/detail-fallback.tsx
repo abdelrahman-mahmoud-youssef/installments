@@ -3,15 +3,11 @@ import { ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/theme/theme-context';
 import { spacing } from '@/theme/tokens';
-import { AppText } from './app-text';
-import { Card } from './card';
 import { EmptyState } from './empty-state';
 import { ErrorState } from './error-state';
 import { SkeletonCardList } from './skeleton';
 
 interface DetailFallbackProps {
-  isAllowed: boolean;
-  notAllowedMessage: string;
   isPending: boolean;
   error: unknown;
   onRetry: () => void;
@@ -20,8 +16,6 @@ interface DetailFallbackProps {
 }
 
 export function DetailFallback({
-  isAllowed,
-  notAllowedMessage,
   isPending,
   error,
   onRetry,
@@ -30,13 +24,7 @@ export function DetailFallback({
 }: DetailFallbackProps) {
   const { colors } = useTheme();
 
-  const content = !isAllowed ? (
-    <Card>
-      <AppText variant="caption" tone="muted">
-        {notAllowedMessage}
-      </AppText>
-    </Card>
-  ) : isPending ? (
+  const content = isPending ? (
     <SkeletonCardList count={3} />
   ) : error ? (
     <ErrorState error={error} onRetry={onRetry} />

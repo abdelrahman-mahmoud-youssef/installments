@@ -14,7 +14,7 @@ import { spacing } from '@/theme/tokens';
 
 interface CustomerContractsSectionProps {
   contracts: CustomerContractSummary[];
-  onNewContract: () => void;
+  onNewContract?: () => void;
 }
 
 export function CustomerContractsSection({ contracts, onNewContract }: CustomerContractsSectionProps) {
@@ -26,7 +26,7 @@ export function CustomerContractsSection({ contracts, onNewContract }: CustomerC
     <View style={{ gap: spacing.md }}>
       <SectionHeader
         title={t('customers.contractsSection')}
-        actionTitle={t('contractForm.title')}
+        actionTitle={onNewContract ? t('contractForm.title') : undefined}
         onAction={onNewContract}
       />
       {sortedContracts.length === 0 ? (

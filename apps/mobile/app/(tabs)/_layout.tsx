@@ -1,5 +1,6 @@
 import { NativeTabs, SFSymbolIcon } from 'expo-router/unstable-native-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { AccessModule } from '@/api/auth';
 import { useAuth } from '@/auth/auth-context';
 import { useI18n } from '@/i18n/i18n-context';
 import { useTheme } from '@/theme/theme-context';
@@ -11,9 +12,8 @@ interface TabDefinition {
   labelKey: 'tabs.dashboard' | 'tabs.contracts' | 'tabs.customers' | 'tabs.wallets' | 'tabs.more';
   symbol: TabSymbol;
   ionicon: keyof typeof Ionicons.glyphMap;
+  module?: AccessModule;
 }
-
-const WALLETS_TAB = 'wallets';
 
 const TABS: TabDefinition[] = [
   {
@@ -27,18 +27,21 @@ const TABS: TabDefinition[] = [
     labelKey: 'tabs.contracts',
     symbol: { default: 'doc.text', selected: 'doc.text.fill' },
     ionicon: 'document-text',
+    module: 'contracts',
   },
   {
     name: 'customers',
     labelKey: 'tabs.customers',
     symbol: { default: 'person.2', selected: 'person.2.fill' },
     ionicon: 'people',
+    module: 'customers',
   },
   {
-    name: WALLETS_TAB,
+    name: 'wallets',
     labelKey: 'tabs.wallets',
     symbol: { default: 'creditcard', selected: 'creditcard.fill' },
     ionicon: 'wallet',
+    module: 'wallets',
   },
   {
     name: 'more',
@@ -51,12 +54,12 @@ const TABS: TabDefinition[] = [
 export default function TabsLayout() {
   const { colors } = useTheme();
   const { t, direction } = useI18n();
-  const { canSeeWallets } = useAuth();
+  const { canView } = useAuth();
 
   return (
     <NativeTabs tintColor={colors.primary} minimizeBehavior="onScrollDown" unstable_nativeProps={{ direction }}>
       {TABS.map((tab) => (
-        <NativeTabs.Trigger key={tab.name} name={tab.name} hidden={tab.name === WALLETS_TAB && !canSeeWallets}>
+        <NativeTabs.Trigger key={tab.name} name={tab.name} hidden={tab.module !== undefined && !canView(tab.module)}>
           <NativeTabs.Trigger.Icon
             sf={tab.symbol}
             src={<NativeTabs.Trigger.VectorIcon family={Ionicons} name={tab.ionicon} />}

@@ -19,12 +19,19 @@ import { useTheme } from '@/theme/theme-context';
 import { spacing } from '@/theme/tokens';
 
 export default function MoreScreen() {
-  const { user, isAdmin, canUseJameyas, signOut } = useAuth();
+  const { user, isAdmin, canView, signOut } = useAuth();
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
   const [signOutVisible, setSignOutVisible] = useState(false);
-  const pendingClaimCount = useDashboard().data?.pendingPaymentClaims ?? 0;
+  const showsActivity = canView('activityLog');
+  const showsOutreach = canView('adsAndOffers');
+  const showsManage = isAdmin || showsActivity || showsOutreach;
+  const showsClaims = canView('paymentClaims');
+  const showsReports = canView('reports');
+  const showsJameyas = canView('jameyas');
+  const showsCollections = showsClaims || showsReports || showsJameyas;
+  const pendingClaimCount = useDashboard(showsClaims).data?.pendingPaymentClaims ?? 0;
   const supportMessages = useSupportMessages();
   const unseenReplies = countUnseenReplies(supportMessages.data ?? []);
   const { headerOptions, largeTitle, scrollProps } = useCollapsingLargeTitle(t('more.title'));
@@ -54,94 +61,112 @@ export default function MoreScreen() {
           </Card>
         ) : null}
 
-        {isAdmin ? (
+        {showsManage ? (
           <View style={{ gap: spacing.sm }}>
             <SectionHeader title={t('more.manageSection')} />
             <Card>
+              {isAdmin ? (
+                <ListRow
+                  icon="people-outline"
+                  title={t('more.staff')}
+                  onPress={() => router.push('/staff')}
+                  showChevron
+                />
+              ) : null}
+              {showsActivity ? (
+                <ListRow
+                  icon="time-outline"
+                  title={t('more.activity')}
+                  onPress={() => router.push('/activity')}
+                  showChevron
+                />
+              ) : null}
+              {showsOutreach ? (
+                <ListRow
+                  icon="pricetags-outline"
+                  title={t('more.offers')}
+                  onPress={() => router.push('/offers')}
+                  showChevron
+                />
+              ) : null}
+              {isAdmin ? (
+                <>
+                  <ListRow
+                    icon="storefront-outline"
+                    title={t('more.shop')}
+                    onPress={() => router.push('/shop')}
+                    showChevron
+                  />
+                  <ListRow
+                    icon="notifications-outline"
+                    title={t('more.notifications')}
+                    onPress={() => router.push('/notifications')}
+                    showChevron
+                  />
+                </>
+              ) : null}
+            </Card>
+          </View>
+        ) : null}
+
+        {showsCollections ? (
+          <View style={{ gap: spacing.sm }}>
+            <SectionHeader title={t('more.collectionsSection')} />
+            <Card>
+              {showsClaims ? (
+                <ListRow
+                  icon="receipt-outline"
+                  title={t('more.paymentClaims')}
+                  onPress={() => router.push('/payment-claims')}
+                  trailing={
+                    pendingClaimCount > 0 ? (
+                      <Badge label={formatNumber(pendingClaimCount, locale)} tone="warning" />
+                    ) : undefined
+                  }
+                  showChevron
+                />
+              ) : null}
+              {showsReports ? (
+                <ListRow
+                  icon="bar-chart-outline"
+                  title={t('more.reports')}
+                  onPress={() => router.push('/reports')}
+                  showChevron
+                />
+              ) : null}
+              {showsJameyas ? (
+                <>
+                  <ListRow
+                    icon="people-circle-outline"
+                    title={t('more.jameyas')}
+                    onPress={() => router.push('/jameyas')}
+                    showChevron
+                  />
+                  <ListRow
+                    icon="people-outline"
+                    title={t('jameyaMembers.title')}
+                    onPress={() => router.push('/jameya-members')}
+                    showChevron
+                  />
+                </>
+              ) : null}
+            </Card>
+          </View>
+        ) : null}
+
+        {showsOutreach ? (
+          <View style={{ gap: spacing.sm }}>
+            <SectionHeader title={t('more.outreachSection')} />
+            <Card>
               <ListRow
-                icon="people-outline"
-                title={t('more.staff')}
-                onPress={() => router.push('/staff')}
-                showChevron
-              />
-              <ListRow
-                icon="time-outline"
-                title={t('more.activity')}
-                onPress={() => router.push('/activity')}
-                showChevron
-              />
-              <ListRow
-                icon="pricetags-outline"
-                title={t('more.offers')}
-                onPress={() => router.push('/offers')}
-                showChevron
-              />
-              <ListRow
-                icon="storefront-outline"
-                title={t('more.shop')}
-                onPress={() => router.push('/shop')}
-                showChevron
-              />
-              <ListRow
-                icon="notifications-outline"
-                title={t('more.notifications')}
-                onPress={() => router.push('/notifications')}
+                icon="megaphone-outline"
+                title={t('more.announcements')}
+                onPress={() => router.push('/announcements')}
                 showChevron
               />
             </Card>
           </View>
         ) : null}
-
-        <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t('more.collectionsSection')} />
-          <Card>
-            <ListRow
-              icon="receipt-outline"
-              title={t('more.paymentClaims')}
-              onPress={() => router.push('/payment-claims')}
-              trailing={
-                pendingClaimCount > 0 ? (
-                  <Badge label={formatNumber(pendingClaimCount, locale)} tone="warning" />
-                ) : undefined
-              }
-              showChevron
-            />
-            <ListRow
-              icon="bar-chart-outline"
-              title={t('more.reports')}
-              onPress={() => router.push('/reports')}
-              showChevron
-            />
-            {canUseJameyas ? (
-              <>
-                <ListRow
-                  icon="people-circle-outline"
-                  title={t('more.jameyas')}
-                  onPress={() => router.push('/jameyas')}
-                  showChevron
-                />
-                <ListRow
-                  icon="people-outline"
-                  title={t('jameyaMembers.title')}
-                  onPress={() => router.push('/jameya-members')}
-                  showChevron
-                />
-              </>
-            ) : null}
-          </Card>
-        </View>
-
-        <View style={{ gap: spacing.sm }}>
-          <SectionHeader title={t('more.outreachSection')} />
-          <Card>
-            <ListRow
-              icon="megaphone-outline"
-              title={t('more.announcements')}
-              onPress={() => router.push('/announcements')}
-              showChevron
-            />
-          </Card>
-        </View>
 
         <View style={{ gap: spacing.sm }}>
           <SectionHeader title={t('more.accountSection')} />

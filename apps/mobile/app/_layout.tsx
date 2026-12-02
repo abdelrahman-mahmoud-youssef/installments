@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { ReactNode, useEffect } from 'react';
 import { useAuth, AuthProvider } from '@/auth/auth-context';
+import { UpdateRequiredGate } from '@/components/app-update/update-required-gate';
 import { AppLockGate } from '@/components/security/app-lock-gate';
 import { SubscriptionGate } from '@/components/subscription/subscription-gate';
 import { LaunchReveal } from '@/components/ui/launch-reveal';
@@ -60,6 +61,7 @@ function ThemedNavigator() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         </Stack>
         <SubscriptionGate />
+        <UpdateRequiredGate />
         <LaunchReveal />
         <TodayWidgetSync />
         <PushRegistration />

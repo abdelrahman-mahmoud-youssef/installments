@@ -14,7 +14,14 @@ import {
   SubscriberListParams,
 } from '@/api/announcements';
 import { listAuditLogs } from '@/api/audit';
-import { ChangePasswordInput, changePassword, disableTwoFactor, enableTwoFactor, setupTwoFactor } from '@/api/auth';
+import {
+  AccessProfile,
+  ChangePasswordInput,
+  changePassword,
+  disableTwoFactor,
+  enableTwoFactor,
+  setupTwoFactor,
+} from '@/api/auth';
 import { getBranding, removeLogo, UpdateBrandingInput, updateBranding, uploadLogo } from '@/api/branding';
 import {
   cancelJameya,
@@ -123,7 +130,9 @@ import { getReports } from '@/api/reports';
 import {
   CreateStaffInput,
   createStaff,
+  listAccessPresets,
   listStaff,
+  setStaffAccess,
   setStaffActive,
   setStaffWalletAccess,
   StaffWalletAccessInput,
@@ -154,6 +163,7 @@ export const queryKeys = {
   customerNotifications: (id: string) => ['customers', 'notifications', id] as const,
   paymentMethods: ['payment-methods'] as const,
   staff: ['staff'] as const,
+  staffAccessPresets: ['staff', 'access-presets'] as const,
   auditLogs: ['audit-logs'] as const,
   offers: (params: OfferListParams) => ['offers', params] as const,
   branding: ['branding'] as const,
@@ -378,6 +388,18 @@ export function useSetStaffActive() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => setStaffActive(id, isActive),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.staff }),
+  });
+}
+
+export function useStaffAccessPresets(enabled: boolean) {
+  return useQuery({ queryKey: queryKeys.staffAccessPresets, queryFn: listAccessPresets, enabled, staleTime: Infinity });
+}
+
+export function useSetStaffAccess() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, access }: { id: string; access: AccessProfile }) => setStaffAccess(id, access),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.staff }),
   });
 }

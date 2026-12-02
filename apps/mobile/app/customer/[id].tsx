@@ -4,6 +4,7 @@ import { Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ApiError } from '@/api/client';
 import { CustomerDetail } from '@/api/customers';
+import { useAuth } from '@/auth/auth-context';
 import { CustomerContractsSection } from '@/components/customers/customer-contracts-section';
 import { customerDeleteErrorKey } from '@/components/customers/customer-delete-error';
 import { CustomerJameyasSection } from '@/components/jameyas/customer-jameyas-section';
@@ -30,6 +31,7 @@ import { useToast } from '@/components/ui/toast-context';
 import { useCustomer, useDeleteCustomer, useRestoreCustomer, useUpdateCustomer } from '@/hooks/queries';
 import { useI18n } from '@/i18n/i18n-context';
 import { formatDate, isolateLtr } from '@/lib/format';
+import { CUSTOMER_KIND_MODULE } from '@/lib/staff-access';
 import { whatsappChatUrl } from '@/lib/phone';
 import { customerPortalPath } from '@/lib/share-url';
 import { useTheme } from '@/theme/theme-context';
@@ -46,6 +48,7 @@ export default function CustomerDetailScreen() {
   const { colors } = useTheme();
   const { showToast } = useToast();
   const router = useRouter();
+  const { canView, canAct, can } = useAuth();
   const { data, dataUpdatedAt, isPending, isError, error, refetch, isRefetching } = useCustomer(id);
   const updateCustomer = useUpdateCustomer(id);
   const deleteCustomer = useDeleteCustomer();
@@ -81,6 +84,9 @@ export default function CustomerDetailScreen() {
 
   const isActive = data?.status === 'ACTIVE';
   const isJameyaMember = data?.kind === 'JAMEYA';
+  const canManage = data !== undefined && canAct(CUSTOMER_KIND_MODULE[data.kind]);
+  const canDelete = canManage && isActive && can('deleteCustomer');
+  const canCreateContract = canAct('contracts');
 
   return (
     <>
@@ -125,13 +131,15 @@ export default function CustomerDetailScreen() {
                       {t('customerActions.deletedNotice')}
                     </AppText>
                   </View>
-                  <Button
-                    variant="secondary"
-                    icon="arrow-undo-outline"
-                    title={t('customerActions.restore')}
-                    onPress={() => void reactivateCustomer()}
-                    loading={restoreCustomer.isPending}
-                  />
+                  {canManage ? (
+                    <Button
+                      variant="secondary"
+                      icon="arrow-undo-outline"
+                      title={t('customerActions.restore')}
+                      onPress={() => void reactivateCustomer()}
+                      loading={restoreCustomer.isPending}
+                    />
+                  ) : null}
                 </View>
               </Card>
             ) : null}
@@ -162,7 +170,9 @@ export default function CustomerDetailScreen() {
                     onPress={() => void Linking.openURL(whatsappChatUrl(data.phone))}
                   />
                   <QuickAction icon="qr-code-outline" label={t('contacts.share')} onPress={() => setOpenSheet('share')} />
-                  <QuickAction icon="create-outline" label={t('contacts.edit')} onPress={() => setOpenSheet('edit')} />
+                  {canManage ? (
+                    <QuickAction icon="create-outline" label={t('contacts.edit')} onPress={() => setOpenSheet('edit')} />
+                  ) : null}
                 </View>
               </View>
             </Card>
@@ -211,14 +221,17 @@ export default function CustomerDetailScreen() {
 
             {isJameyaMember ? (
               <CustomerJameyasSection customerId={data.id} />
-            ) : (
-              <CustomerContractsSection contracts={data.contracts} onNewContract={() => openNewContract(data)} />
-            )}
+            ) : canView('contracts') ? (
+              <CustomerContractsSection
+                contracts={data.contracts}
+                onNewContract={canCreateContract ? () => openNewContract(data) : undefined}
+              />
+            ) : null}
           </>
         ) : null}
       </ScrollView>
 
-      {data && isActive && !isJameyaMember ? (
+      {data && isActive && !isJameyaMember && canCreateContract ? (
         <FloatingActionBar>
           <Button
             variant="glass"
@@ -233,14 +246,16 @@ export default function CustomerDetailScreen() {
         <>
           <BottomSheet visible={openSheet === 'menu'} onClose={closeSheet} title={data.name} scrollable={false}>
             <View>
-              <ListRow icon="create-outline" title={t('customerForm.editTitle')} onPress={() => setOpenSheet('edit')} />
+              {canManage ? (
+                <ListRow icon="create-outline" title={t('customerForm.editTitle')} onPress={() => setOpenSheet('edit')} />
+              ) : null}
               <ListRow icon="qr-code-outline" title={t('sharing.shareCustomerLink')} onPress={() => setOpenSheet('share')} />
               <ListRow
                 icon="notifications-outline"
                 title={t('customerActions.notificationHistory')}
                 onPress={() => setOpenSheet('notifications')}
               />
-              {isActive ? (
+              {canDelete ? (
                 <ListRow
                   icon="trash-outline"
                   title={t('customerActions.delete')}

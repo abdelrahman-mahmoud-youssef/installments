@@ -15,7 +15,6 @@ import { useI18n } from '@/i18n/i18n-context';
 import { formatMoney, formatNumber } from '@/lib/format';
 import { jameyaStatusTone } from '@/lib/jameya';
 import { spacing } from '@/theme/tokens';
-import { jameyaForbiddenMessage } from './jameya-access';
 import { JameyaFigures } from './jameya-figures';
 
 function CustomerJameyaCard({ jameya }: { jameya: JameyaListItem }) {
@@ -73,7 +72,6 @@ function CustomerJameyasList({ customerId }: { customerId: string }) {
   const { t } = useI18n();
   const query = useJameyas({ customerId });
   const jameyas = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data]);
-  const forbiddenMessage = jameyaForbiddenMessage(query.error);
 
   return (
     <View style={{ gap: spacing.md }}>
@@ -83,8 +81,7 @@ function CustomerJameyasList({ customerId }: { customerId: string }) {
       ) : jameyas.length === 0 ? (
         <Card>
           <AppText variant="caption" tone="muted">
-            {forbiddenMessage ??
-              (query.data ? t('jameyas.customerSection.empty') : t('jameyas.list.loadError'))}
+            {query.data ? t('jameyas.customerSection.empty') : t('jameyas.list.loadError')}
           </AppText>
         </Card>
       ) : (
@@ -103,6 +100,6 @@ function CustomerJameyasList({ customerId }: { customerId: string }) {
 }
 
 export function CustomerJameyasSection({ customerId }: { customerId: string }) {
-  const { canUseJameyas } = useAuth();
-  return canUseJameyas ? <CustomerJameyasList customerId={customerId} /> : null;
+  const { canView } = useAuth();
+  return canView('jameyas') ? <CustomerJameyasList customerId={customerId} /> : null;
 }

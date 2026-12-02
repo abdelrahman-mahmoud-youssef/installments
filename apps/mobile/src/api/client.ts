@@ -1,4 +1,4 @@
-import { apiBaseUrl } from '@/lib/config';
+import { apiBaseUrl, appVersion } from '@/lib/config';
 import {
   computeRetryDelay,
   isReadMethod,
@@ -10,18 +10,25 @@ import {
 } from './request-policy';
 
 const SUBSCRIPTION_INACTIVE_ERROR_CODE = 'SUBSCRIPTION_INACTIVE';
+const ACCESS_DENIED_ERROR_CODE = 'ACCESS_DENIED';
+const UPGRADE_REQUIRED_ERROR_CODE = 'UPGRADE_REQUIRED';
+const ACCESS_DENIED_STATUS = 403;
+const UPGRADE_REQUIRED_STATUS = 426;
+const APP_VERSION_HEADER = 'X-App-Version';
 
 export interface ApiErrorBody {
   statusCode: number;
   message: string | string[];
   error: string;
   code?: string;
+  violations?: string[];
 }
 
 export class ApiError extends Error {
   readonly statusCode: number;
   readonly details: string[];
   readonly code: string | null;
+  readonly violations: string[];
 
   constructor(body: ApiErrorBody) {
     const details = Array.isArray(body.message) ? body.message : [body.message];
@@ -30,7 +37,22 @@ export class ApiError extends Error {
     this.statusCode = body.statusCode;
     this.details = details;
     this.code = body.code ?? null;
+    this.violations = body.violations ?? [];
   }
+}
+
+export function isAccessDeniedError(error: unknown): boolean {
+  return (
+    error instanceof ApiError && error.statusCode === ACCESS_DENIED_STATUS && error.code === ACCESS_DENIED_ERROR_CODE
+  );
+}
+
+export function isUpgradeRequiredError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.statusCode === UPGRADE_REQUIRED_STATUS &&
+    error.code === UPGRADE_REQUIRED_ERROR_CODE
+  );
 }
 
 export class NetworkError extends Error {
@@ -50,6 +72,8 @@ export class RequestTimeoutError extends NetworkError {
 let authToken: string | null = null;
 let unauthorizedHandler: (() => void) | null = null;
 let subscriptionInactiveHandler: (() => void) | null = null;
+let accessDeniedHandler: (() => void) | null = null;
+let upgradeRequiredHandler: (() => void) | null = null;
 
 export function setAuthToken(token: string | null): void {
   authToken = token;
@@ -61,6 +85,26 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 
 export function setSubscriptionInactiveHandler(handler: (() => void) | null): void {
   subscriptionInactiveHandler = handler;
+}
+
+export function setAccessDeniedHandler(handler: (() => void) | null): void {
+  accessDeniedHandler = handler;
+}
+
+export function setUpgradeRequiredHandler(handler: (() => void) | null): void {
+  upgradeRequiredHandler = handler;
+}
+
+function notifyErrorHandlers(error: ApiError): void {
+  if (error.code === SUBSCRIPTION_INACTIVE_ERROR_CODE) {
+    subscriptionInactiveHandler?.();
+  }
+  if (isAccessDeniedError(error)) {
+    accessDeniedHandler?.();
+  }
+  if (isUpgradeRequiredError(error)) {
+    upgradeRequiredHandler?.();
+  }
 }
 
 async function requestOnce<T>(path: string, init: RequestInit | undefined, timeoutMs: number): Promise<T> {
@@ -75,6 +119,7 @@ async function requestOnce<T>(path: string, init: RequestInit | undefined, timeo
         headers: {
           ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
           ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          ...(appVersion ? { [APP_VERSION_HEADER]: appVersion } : {}),
           ...init?.headers,
         },
       });
@@ -104,9 +149,7 @@ async function requestOnce<T>(path: string, init: RequestInit | undefined, timeo
           error: 'Error',
         },
       );
-      if (error.code === SUBSCRIPTION_INACTIVE_ERROR_CODE) {
-        subscriptionInactiveHandler?.();
-      }
+      notifyErrorHandlers(error);
       throw error;
     }
 
@@ -143,6 +186,8 @@ export const apiClient = {
     request<T>(path, { method: 'POST', body: data ? JSON.stringify(data) : undefined }),
   patch: <T>(path: string, data?: unknown): Promise<T> =>
     request<T>(path, { method: 'PATCH', body: data ? JSON.stringify(data) : undefined }),
+  put: <T>(path: string, data?: unknown): Promise<T> =>
+    request<T>(path, { method: 'PUT', body: data ? JSON.stringify(data) : undefined }),
   delete: <T>(path: string, data?: unknown): Promise<T> =>
     request<T>(path, { method: 'DELETE', body: data ? JSON.stringify(data) : undefined }),
 };

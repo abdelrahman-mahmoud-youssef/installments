@@ -15,4 +15,6 @@ export const apiBaseUrl: string = process.env.EXPO_PUBLIC_API_URL ?? development
 
 export const siteUrl: string = process.env.EXPO_PUBLIC_SITE_URL ?? developmentUrl(WEB_PORT);
 
+export const appVersion: string | null = Constants.expoConfig?.version ?? null;
+
 export const rootDomain: string | null = process.env.EXPO_PUBLIC_ROOT_DOMAIN ?? null;

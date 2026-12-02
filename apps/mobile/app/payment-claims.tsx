@@ -2,8 +2,10 @@ import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { PaymentClaimStatus } from '@/api/payment-claims';
+import { useAuth } from '@/auth/auth-context';
 import { ClaimReviewSheet } from '@/components/payment-claims/claim-review-sheet';
 import { PaymentClaimCard } from '@/components/payment-claims/payment-claim-card';
+import { AccessGate } from '@/components/ui/access-gate';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { SegmentedControl, SegmentOption } from '@/components/ui/segmented-control';
@@ -16,6 +18,16 @@ import { spacing } from '@/theme/tokens';
 type ClaimFilter = PaymentClaimStatus | 'ALL';
 
 export default function PaymentClaimsScreen() {
+  const { t } = useI18n();
+  const { canView } = useAuth();
+  return (
+    <AccessGate allowed={canView('paymentClaims')} title={t('paymentClaims.title')}>
+      <PaymentClaimsList />
+    </AccessGate>
+  );
+}
+
+function PaymentClaimsList() {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [filter, setFilter] = useState<ClaimFilter>('PENDING');
