@@ -105,7 +105,7 @@ function StepIndicator({ current }: { current: Step }) {
 export default function NewJameyaPage() {
   const t = useTranslations('jameyas.new');
   const tNav = useTranslations('nav');
-  const tCustomers = useTranslations('customers');
+  const tMembers = useTranslations('jameyas.members');
   const tRecurrence = useTranslations('recurrenceType');
   const router = useRouter();
   const messages = useJameyaValidationMessages();
@@ -113,7 +113,7 @@ export default function NewJameyaPage() {
   const [step, setStep] = useState<Step>('details');
   const [turns, setTurns] = useState<WizardTurn[]>([]);
   const [preview, setPreview] = useState<JameyaPreview | null>(null);
-  const { data: customers, isLoading: isLoadingCustomers } = useCustomers({ status: 'ACTIVE', limit: 100 });
+  const { data: customers, isLoading: isLoadingCustomers } = useCustomers({ status: 'ACTIVE', kind: 'JAMEYA', limit: 100 });
   const createCustomer = useCreateCustomer();
   const previewJameya = usePreviewJameya();
   const createJameya = useCreateJameya();
@@ -381,10 +381,11 @@ export default function NewJameyaPage() {
           description={t('membersHint', { min: JAMEYA_MIN_TURNS, max: JAMEYA_MAX_TURNS })}
           action={
             <CustomerFormDialog
+              kind="JAMEYA"
               trigger={
                 <Button type="button" variant="ghost" size="sm" className="text-primary">
                   <UserPlus className="size-3.5" />
-                  {tCustomers('newCustomer')}
+                  {tMembers('newMember')}
                 </Button>
               }
               onSubmit={async (input) => {

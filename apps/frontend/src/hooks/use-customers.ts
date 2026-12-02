@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createCustomer,
   Customer,
+  CustomerCreateInput,
   CustomerDuplicateParams,
   CustomerListParams,
   CustomerNotificationParams,
@@ -49,7 +50,7 @@ export function useCustomer(id: string) {
 export function useCreateCustomer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CustomerInput) => createCustomer(input),
+    mutationFn: (input: CustomerCreateInput) => createCustomer(input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: customerKeys.all }),
   });
 }

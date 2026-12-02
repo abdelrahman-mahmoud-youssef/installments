@@ -131,11 +131,17 @@ export default function CustomerDetailPage() {
   ];
 
   const isDeleted = customer.status === 'DELETED';
+  const isJameyaMember = customer.kind === 'JAMEYA';
+  const canCreateContract = !isDeleted && !isJameyaMember;
 
   return (
     <div className="space-y-6">
       <FadeIn>
-        <BackLink href={routes.customers} label={tNav('customers')} />
+        {isJameyaMember ? (
+          <BackLink href={routes.jameyaMembers} label={tNav('jameyaMembers')} />
+        ) : (
+          <BackLink href={routes.customers} label={tNav('customers')} />
+        )}
       </FadeIn>
 
       {isDeleted && (
@@ -159,10 +165,11 @@ export default function CustomerDetailPage() {
                     {t('edit')}
                   </Button>
                 }
+                kind={customer.kind}
                 customer={customer}
                 onSubmit={(input) => updateCustomer.mutateAsync(input)}
               />
-              {!isDeleted && (
+              {canCreateContract && (
                 <Button size="sm" render={<Link href={`${routes.newContract}?customerId=${customer.id}`} />}>
                   <Plus className="size-4" />
                   {t('newContract')}
@@ -304,40 +311,44 @@ export default function CustomerDetailPage() {
         </FadeIn>
       )}
 
-      <FadeIn delay={0.1} className="space-y-3">
-        <h2 className="font-heading text-sm font-semibold">{t('contracts')}</h2>
-        {customer.contracts.length === 0 ? (
-          <Section>
-            <EmptyState
-              icon={Plus}
-              title={t('noContracts')}
-              description={t('createContractPrompt')}
-              action={
-                isDeleted ? undefined : (
-                  <Button
-                    size="sm"
-                    render={<Link href={`${routes.newContract}?customerId=${customer.id}`} />}
-                  >
-                    <Plus className="size-4" />
-                    {t('newContract')}
-                  </Button>
-                )
-              }
+      {!isJameyaMember && (
+        <FadeIn delay={0.1} className="space-y-3">
+          <h2 className="font-heading text-sm font-semibold">{t('contracts')}</h2>
+          {customer.contracts.length === 0 ? (
+            <Section>
+              <EmptyState
+                icon={Plus}
+                title={t('noContracts')}
+                description={t('createContractPrompt')}
+                action={
+                  isDeleted ? undefined : (
+                    <Button
+                      size="sm"
+                      render={<Link href={`${routes.newContract}?customerId=${customer.id}`} />}
+                    >
+                      <Plus className="size-4" />
+                      {t('newContract')}
+                    </Button>
+                  )
+                }
+              />
+            </Section>
+          ) : (
+            <DataTable
+              columns={columns}
+              rows={customer.contracts}
+              keyOf={(contract) => contract.id}
+              href={(contract) => routes.contract(contract.id)}
             />
-          </Section>
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={customer.contracts}
-            keyOf={(contract) => contract.id}
-            href={(contract) => routes.contract(contract.id)}
-          />
-        )}
-      </FadeIn>
+          )}
+        </FadeIn>
+      )}
 
-      <FadeIn delay={0.12}>
-        <CustomerJameyasSection customerId={customer.id} />
-      </FadeIn>
+      {isJameyaMember && (
+        <FadeIn delay={0.1}>
+          <CustomerJameyasSection customerId={customer.id} />
+        </FadeIn>
+      )}
 
       <CustomerQrDialog
         open={qrOpen}

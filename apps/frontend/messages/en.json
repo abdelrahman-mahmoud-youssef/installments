@@ -217,7 +217,8 @@
     "support": "Support",
     "logout": "Log out",
     "account": "Account",
-    "jameyas": "Jameyas"
+    "jameyas": "Jameyas",
+    "jameyaMembers": "Jameya members"
   },
   "status": {
     "PENDING": "Pending",
@@ -392,7 +393,17 @@
       "duplicateDeleted": "Deleted",
       "useExisting": "Use this customer",
       "restoreAndUse": "Restore and use",
-      "saveAsNew": "Save as a new customer"
+      "saveAsNew": "Save as a new customer",
+      "memberNewTitle": "New jameya member",
+      "memberEditTitle": "Edit member",
+      "memberNewDescription": "Add someone who takes part in your jameyas.",
+      "memberEditDescription": "Update this member’s details.",
+      "memberCreate": "Add member",
+      "memberCreated": "Member added.",
+      "memberUpdated": "Member updated.",
+      "memberSaveAsNew": "Save as a new member",
+      "memberDuplicateTitle": "This member may already exist",
+      "memberUseExisting": "Use this member"
     },
     "detail": {
       "notFound": "Customer not found",
@@ -1296,6 +1307,21 @@
     "title": "Jameyas",
     "subtitle": "Track who paid, who is late, and whose turn it is to receive.",
     "newJameya": "New jameya",
+    "members": {
+      "title": "Jameya members",
+      "subtitle": "People who take part in your jameyas, kept apart from contract customers.",
+      "newMember": "New member",
+      "searchPlaceholder": "Search members by name or phone…",
+      "loadError": "Couldn't load members",
+      "noResults": "No members match your search",
+      "emptyTitle": "No members yet",
+      "emptyDescription": "People you add to jameyas appear here.",
+      "deleteTitle": "Delete member?",
+      "deleteDescription": "{name} will be hidden from your active members. Their jameyas and history are kept.",
+      "deleted": "Member deleted.",
+      "deleteError": "Could not delete member.",
+      "deleteInUse": "This member is still in an active jameya. Finish or cancel it first."
+    },
     "list": {
       "name": "Jameya",
       "pot": "Pot per turn",

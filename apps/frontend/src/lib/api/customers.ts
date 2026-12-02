@@ -1,4 +1,4 @@
-import { CustomerStatus } from '@/lib/enums';
+import { CustomerKind, CustomerStatus } from '@/lib/enums';
 import { fileToBase64 } from '@/lib/file';
 import { CustomerInput } from '@/lib/schemas/customer';
 import { apiClient, hasApiErrorCode } from './client';
@@ -17,6 +17,7 @@ export interface Customer {
   idImageFrontUrl: string | null;
   idImageBackUrl: string | null;
   status: CustomerStatus;
+  kind: CustomerKind;
   createdAt: string;
   updatedAt: string;
 }
@@ -40,6 +41,7 @@ export interface CustomerListItem extends Customer {
 export interface CustomerListParams {
   q?: string;
   status?: CustomerStatus;
+  kind?: CustomerKind;
   delayedOnly?: boolean;
   page?: number;
   limit?: number;
@@ -63,7 +65,11 @@ async function toCustomerPayload(input: Partial<CustomerInput>): Promise<Record<
   return { ...rest, photo: encodedPhoto, idImageFront: encodedFront, idImageBack: encodedBack };
 }
 
-export async function createCustomer(input: CustomerInput): Promise<Customer> {
+export interface CustomerCreateInput extends CustomerInput {
+  kind?: CustomerKind;
+}
+
+export async function createCustomer(input: CustomerCreateInput): Promise<Customer> {
   return apiClient.post('customers', await toCustomerPayload(input));
 }
 
@@ -86,6 +92,7 @@ export function restoreCustomer(id: string): Promise<Customer> {
 export interface CustomerDuplicateParams {
   name?: string;
   phone?: string;
+  kind?: CustomerKind;
 }
 
 export interface CustomerDuplicate {

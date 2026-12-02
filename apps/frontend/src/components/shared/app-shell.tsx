@@ -41,6 +41,14 @@ import { cn } from '@/lib/utils';
 
 const PENDING_CLAIMS_POLL_INTERVAL_MS = 60_000;
 
+function findActiveHref(hrefs: readonly string[], pathname: string): string | undefined {
+  const matchingHrefs = hrefs.filter((href) => pathname === href || pathname.startsWith(`${href}/`));
+  return matchingHrefs.reduce<string | undefined>(
+    (longest, href) => (!longest || href.length > longest.length ? href : longest),
+    undefined,
+  );
+}
+
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
@@ -60,11 +68,15 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
     jameyaUsers: isJameyaEnabled,
   };
   const visibleItems = navigationItems.filter((item) => isVisibleToAudience[item.audience]);
+  const activeHref = findActiveHref(
+    visibleItems.map((item) => item.href),
+    pathname,
+  );
 
   return (
     <nav className="flex flex-col gap-0.5">
       {visibleItems.map((item) => {
-        const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const isActive = item.href === activeHref;
         const Icon = item.icon;
         const pendingCount =
           item.href === routes.paymentClaims

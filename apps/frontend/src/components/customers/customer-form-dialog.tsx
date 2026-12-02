@@ -21,10 +21,12 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ImageUploadSlot } from '@/components/shared/image-upload-slot';
 import { PhoneInput } from '@/components/shared/phone-input';
+import { CUSTOMER_FORM_COPY_KEYS } from '@/components/customers/customer-form-copy';
 import { CustomerDuplicatesWarning } from '@/components/customers/customer-duplicates-warning';
 import { useFindCustomerDuplicates, useRestoreCustomer } from '@/hooks/use-customers';
 import { ApiError } from '@/lib/api/client';
-import { Customer, CustomerDuplicate } from '@/lib/api/customers';
+import { Customer, CustomerCreateInput, CustomerDuplicate } from '@/lib/api/customers';
+import { CustomerKind } from '@/lib/enums';
 import { CustomerInput, customerSchema } from '@/lib/schemas/customer';
 
 export interface ExistingCustomer {
@@ -35,16 +37,19 @@ export interface ExistingCustomer {
 
 export function CustomerFormDialog({
   trigger,
+  kind,
   customer,
   onSubmit,
   onUseExisting,
 }: {
   trigger: React.ReactElement;
+  kind: CustomerKind;
   customer?: Customer;
-  onSubmit: (input: CustomerInput) => Promise<unknown>;
+  onSubmit: (input: CustomerCreateInput) => Promise<unknown>;
   onUseExisting?: (customer: ExistingCustomer) => void;
 }) {
   const t = useTranslations('customers.form');
+  const copyKeys = CUSTOMER_FORM_COPY_KEYS[kind];
   const tCustomers = useTranslations('customers');
   const [open, setOpen] = useState(false);
   const [photoName, setPhotoName] = useState<string | null>(null);
@@ -92,7 +97,7 @@ export function CustomerFormDialog({
       return [];
     }
     try {
-      return await findDuplicates.mutateAsync({ name: values.name, phone: values.phone });
+      return await findDuplicates.mutateAsync({ name: values.name, phone: values.phone, kind });
     } catch {
       return [];
     }
@@ -105,8 +110,8 @@ export function CustomerFormDialog({
       return;
     }
     try {
-      await onSubmit(values);
-      toast.success(customer ? t('updated') : t('created'));
+      await onSubmit(customer ? values : { ...values, kind });
+      toast.success(customer ? t(copyKeys.updated) : t(copyKeys.created));
       closeAndReset();
     } catch (error) {
       showError(error);
@@ -136,7 +141,7 @@ export function CustomerFormDialog({
     if (customer) {
       return t('saveChanges');
     }
-    return duplicates ? t('saveAsNew') : t('create');
+    return duplicates ? t(copyKeys.saveAsNew) : t(copyKeys.create);
   }
 
   return (
@@ -159,8 +164,8 @@ export function CustomerFormDialog({
       <DialogTrigger render={trigger} />
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{customer ? t('editTitle') : t('newTitle')}</DialogTitle>
-          <DialogDescription>{customer ? t('editDescription') : t('newDescription')}</DialogDescription>
+          <DialogTitle>{customer ? t(copyKeys.editTitle) : t(copyKeys.newTitle)}</DialogTitle>
+          <DialogDescription>{customer ? t(copyKeys.editDescription) : t(copyKeys.newDescription)}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4">
@@ -259,6 +264,7 @@ export function CustomerFormDialog({
             </div>
             {duplicates && (
               <CustomerDuplicatesWarning
+                kind={kind}
                 duplicates={duplicates}
                 pendingCustomerId={restoreCustomer.isPending ? (restoreCustomer.variables ?? null) : null}
                 disabled={isBusy}

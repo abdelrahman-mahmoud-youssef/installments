@@ -217,7 +217,8 @@
     "support": "الدعم",
     "logout": "تسجيل الخروج",
     "account": "الحساب",
-    "jameyas": "الجمعيات"
+    "jameyas": "الجمعيات",
+    "jameyaMembers": "أعضاء الجمعيات"
   },
   "status": {
     "PENDING": "معلّق",
@@ -392,7 +393,17 @@
       "duplicateDeleted": "محذوف",
       "useExisting": "استخدم العميل ده",
       "restoreAndUse": "استرجعه واستخدمه",
-      "saveAsNew": "احفظه كعميل جديد"
+      "saveAsNew": "احفظه كعميل جديد",
+      "memberNewTitle": "عضو جمعية جديد",
+      "memberEditTitle": "تعديل العضو",
+      "memberNewDescription": "ضيف حد مشترك في جمعياتك.",
+      "memberEditDescription": "حدّث بيانات العضو ده.",
+      "memberCreate": "ضيف العضو",
+      "memberCreated": "اتضاف العضو.",
+      "memberUpdated": "اتحدّث العضو.",
+      "memberSaveAsNew": "احفظه كعضو جديد",
+      "memberDuplicateTitle": "العضو ده ممكن يكون متسجّل قبل كده",
+      "memberUseExisting": "استخدم العضو ده"
     },
     "detail": {
       "notFound": "العميل مش موجود",
@@ -1296,6 +1307,21 @@
     "title": "الجمعيات",
     "subtitle": "تابع مين دفع، ومين متأخر، والدور على مين يقبض.",
     "newJameya": "جمعية جديدة",
+    "members": {
+      "title": "أعضاء الجمعيات",
+      "subtitle": "الناس اللي مشتركين في جمعياتك، منفصلين عن عملاء العقود.",
+      "newMember": "عضو جديد",
+      "searchPlaceholder": "دوّر على عضو بالاسم أو الرقم…",
+      "loadError": "معرفناش نحمّل الأعضاء",
+      "noResults": "مفيش أعضاء مطابقين لبحثك",
+      "emptyTitle": "لسه مفيش أعضاء",
+      "emptyDescription": "الناس اللي بتضيفهم للجمعيات بيظهروا هنا.",
+      "deleteTitle": "تحذف العضو؟",
+      "deleteDescription": "{name} هيتخفي من قايمة أعضاءك النشطين. جمعياته وسجله هيفضلوا محفوظين.",
+      "deleted": "اتحذف العضو.",
+      "deleteError": "معرفناش نحذف العضو.",
+      "deleteInUse": "العضو ده لسه في جمعية شغالة. خلّصها أو الغيها الأول."
+    },
     "list": {
       "name": "الجمعية",
       "pot": "القبض في كل دور",

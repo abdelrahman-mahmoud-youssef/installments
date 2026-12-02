@@ -15,6 +15,7 @@ export const routes = {
   contract: (id: string) => `/contracts/${id}`,
   jameyas: '/jameyas',
   newJameya: '/jameyas/new',
+  jameyaMembers: '/jameyas/members',
   jameya: (id: string) => `/jameyas/${id}`,
   reports: '/reports',
   announcements: '/announcements',

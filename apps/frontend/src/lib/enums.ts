@@ -20,6 +20,9 @@ export type JameyaCycleState = 'UPCOMING' | 'DUE' | 'LATE' | 'PARTIALLY_PAID_OUT
 export const CUSTOMER_STATUSES = ['ACTIVE', 'DELETED'] as const;
 export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 
+export const CUSTOMER_KINDS = ['CONTRACT', 'JAMEYA'] as const;
+export type CustomerKind = (typeof CUSTOMER_KINDS)[number];
+
 export const SUBSCRIPTION_STATUSES = ['TRIAL', 'ACTIVE', 'EXPIRED'] as const;
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 

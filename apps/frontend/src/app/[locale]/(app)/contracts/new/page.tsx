@@ -113,7 +113,7 @@ export default function NewContractPage() {
   const searchParams = useSearchParams();
   const preselectedCustomerId = searchParams.get('customerId') ?? '';
 
-  const { data: customers, isLoading: isLoadingCustomers } = useCustomers({ limit: 100 });
+  const { data: customers, isLoading: isLoadingCustomers } = useCustomers({ kind: 'CONTRACT', limit: 100 });
   const { data: existingTags } = useContractTags();
   const createContract = useCreateContract();
   const createCustomer = useCreateCustomer();
@@ -198,6 +198,7 @@ export default function NewContractPage() {
                         <div className="flex items-center justify-between gap-2">
                           <FormLabel>{t('customer')}</FormLabel>
                           <CustomerFormDialog
+                            kind="CONTRACT"
                             trigger={
                               <Button type="button" variant="ghost" size="sm" className="h-auto p-0 text-primary">
                                 <UserPlus className="size-3.5" />
