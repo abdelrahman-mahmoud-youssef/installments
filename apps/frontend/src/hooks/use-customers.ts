@@ -2,12 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createCustomer,
   Customer,
+  CustomerDuplicateParams,
   CustomerListParams,
   CustomerNotificationParams,
   deleteCustomer,
+  findCustomerDuplicates,
   getCustomer,
   getCustomerNotifications,
   listCustomers,
+  restoreCustomer,
   updateCustomer,
 } from '@/lib/api/customers';
 import { CustomerInput } from '@/lib/schemas/customer';
@@ -76,6 +79,23 @@ export function useDeleteCustomer() {
   return useMutation({
     mutationFn: (id: string) => deleteCustomer(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: customerKeys.all }),
+  });
+}
+
+export function useRestoreCustomer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => restoreCustomer(id),
+    onSuccess: (_customer, id) => {
+      queryClient.invalidateQueries({ queryKey: customerKeys.all });
+      queryClient.invalidateQueries({ queryKey: customerKeys.detail(id) });
+    },
+  });
+}
+
+export function useFindCustomerDuplicates() {
+  return useMutation({
+    mutationFn: (params: CustomerDuplicateParams) => findCustomerDuplicates(params),
   });
 }
 

@@ -1,8 +1,10 @@
 import { CustomerStatus } from '@/lib/enums';
 import { fileToBase64 } from '@/lib/file';
 import { CustomerInput } from '@/lib/schemas/customer';
-import { apiClient } from './client';
+import { apiClient, hasApiErrorCode } from './client';
 import { buildQuery, PaginatedResult } from './pagination';
+
+const CUSTOMER_IN_USE_ERROR_CODE = 'CUSTOMER_IN_USE';
 
 export interface Customer {
   id: string;
@@ -71,6 +73,30 @@ export async function updateCustomer(id: string, input: Partial<CustomerInput>):
 
 export function deleteCustomer(id: string): Promise<void> {
   return apiClient.delete(`customers/${id}`);
+}
+
+export function isCustomerInUseError(error: unknown): boolean {
+  return hasApiErrorCode(error, CUSTOMER_IN_USE_ERROR_CODE);
+}
+
+export function restoreCustomer(id: string): Promise<Customer> {
+  return apiClient.patch(`customers/${id}/restore`);
+}
+
+export interface CustomerDuplicateParams {
+  name?: string;
+  phone?: string;
+}
+
+export interface CustomerDuplicate {
+  id: string;
+  name: string;
+  phone: string;
+  status: CustomerStatus;
+}
+
+export function findCustomerDuplicates(params: CustomerDuplicateParams): Promise<CustomerDuplicate[]> {
+  return apiClient.get(`customers/duplicates${buildQuery(params)}`);
 }
 
 export type CustomerNotificationType = 'REMINDER' | 'BROADCAST';

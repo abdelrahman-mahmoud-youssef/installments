@@ -208,6 +208,7 @@ export default function NewContractPage() {
                               const customer = await createCustomer.mutateAsync(input);
                               field.onChange(customer.id);
                             }}
+                            onUseExisting={(customer) => field.onChange(customer.id)}
                           />
                         </div>
                         <Select value={field.value} onValueChange={field.onChange} items={customerItems}>

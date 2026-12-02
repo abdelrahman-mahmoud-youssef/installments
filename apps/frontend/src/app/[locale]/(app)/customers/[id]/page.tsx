@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { CustomerFormDialog } from '@/components/customers/customer-form-dialog';
 import { CustomerNotificationHistoryDialog } from '@/components/customers/customer-notification-history-dialog';
 import { CustomerQrDialog } from '@/components/customers/customer-qr-dialog';
+import { DeletedCustomerNotice } from '@/components/customers/deleted-customer-notice';
 import { CustomerJameyasSection } from '@/components/jameyas/customer-jameyas-section';
 import { BackLink } from '@/components/shared/back-link';
 import { DataTable, type Column } from '@/components/shared/data-table';
@@ -129,11 +130,19 @@ export default function CustomerDetailPage() {
     },
   ];
 
+  const isDeleted = customer.status === 'DELETED';
+
   return (
     <div className="space-y-6">
       <FadeIn>
         <BackLink href={routes.customers} label={tNav('customers')} />
       </FadeIn>
+
+      {isDeleted && (
+        <FadeIn delay={0.03}>
+          <DeletedCustomerNotice customerId={customer.id} />
+        </FadeIn>
+      )}
 
       <FadeIn delay={0.05}>
         <div className="rounded-xl border border-border bg-card p-5 shadow-xs sm:p-6">
@@ -153,10 +162,12 @@ export default function CustomerDetailPage() {
                 customer={customer}
                 onSubmit={(input) => updateCustomer.mutateAsync(input)}
               />
-              <Button size="sm" render={<Link href={`${routes.newContract}?customerId=${customer.id}`} />}>
-                <Plus className="size-4" />
-                {t('newContract')}
-              </Button>
+              {!isDeleted && (
+                <Button size="sm" render={<Link href={`${routes.newContract}?customerId=${customer.id}`} />}>
+                  <Plus className="size-4" />
+                  {t('newContract')}
+                </Button>
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -302,13 +313,15 @@ export default function CustomerDetailPage() {
               title={t('noContracts')}
               description={t('createContractPrompt')}
               action={
-                <Button
-                  size="sm"
-                  render={<Link href={`${routes.newContract}?customerId=${customer.id}`} />}
-                >
-                  <Plus className="size-4" />
-                  {t('newContract')}
-                </Button>
+                isDeleted ? undefined : (
+                  <Button
+                    size="sm"
+                    render={<Link href={`${routes.newContract}?customerId=${customer.id}`} />}
+                  >
+                    <Plus className="size-4" />
+                    {t('newContract')}
+                  </Button>
+                )
               }
             />
           </Section>

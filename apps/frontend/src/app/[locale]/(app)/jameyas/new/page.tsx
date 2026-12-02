@@ -391,6 +391,7 @@ export default function NewJameyaPage() {
                 const customer = await createCustomer.mutateAsync(input);
                 addTurn({ id: customer.id, name: customer.name, phone: customer.phone });
               }}
+              onUseExisting={addTurn}
             />
           }
         >

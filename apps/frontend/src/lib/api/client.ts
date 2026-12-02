@@ -24,8 +24,12 @@ export class ApiError extends Error {
   }
 }
 
+export function hasApiErrorCode(error: unknown, code: string): boolean {
+  return error instanceof ApiError && error.code === code;
+}
+
 export function isSubscriptionInactiveError(error: unknown): boolean {
-  return error instanceof ApiError && error.code === SUBSCRIPTION_INACTIVE_ERROR_CODE;
+  return hasApiErrorCode(error, SUBSCRIPTION_INACTIVE_ERROR_CODE);
 }
 
 export async function postJson<T>(url: string, payload: unknown): Promise<T> {

@@ -21,24 +21,38 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ImageUploadSlot } from '@/components/shared/image-upload-slot';
 import { PhoneInput } from '@/components/shared/phone-input';
+import { CustomerDuplicatesWarning } from '@/components/customers/customer-duplicates-warning';
+import { useFindCustomerDuplicates, useRestoreCustomer } from '@/hooks/use-customers';
 import { ApiError } from '@/lib/api/client';
-import { Customer } from '@/lib/api/customers';
+import { Customer, CustomerDuplicate } from '@/lib/api/customers';
 import { CustomerInput, customerSchema } from '@/lib/schemas/customer';
+
+export interface ExistingCustomer {
+  id: string;
+  name: string;
+  phone: string;
+}
 
 export function CustomerFormDialog({
   trigger,
   customer,
   onSubmit,
+  onUseExisting,
 }: {
   trigger: React.ReactElement;
   customer?: Customer;
   onSubmit: (input: CustomerInput) => Promise<unknown>;
+  onUseExisting?: (customer: ExistingCustomer) => void;
 }) {
   const t = useTranslations('customers.form');
+  const tCustomers = useTranslations('customers');
   const [open, setOpen] = useState(false);
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [idImageFrontName, setIdImageFrontName] = useState<string | null>(null);
   const [idImageBackName, setIdImageBackName] = useState<string | null>(null);
+  const [duplicates, setDuplicates] = useState<CustomerDuplicate[] | null>(null);
+  const findDuplicates = useFindCustomerDuplicates();
+  const restoreCustomer = useRestoreCustomer();
 
   const form = useForm<CustomerInput>({
     resolver: zodResolver(customerSchema),
@@ -50,22 +64,79 @@ export function CustomerFormDialog({
     },
   });
 
+  const isBusy = form.formState.isSubmitting || restoreCustomer.isPending;
+
   function resetPickedImages() {
     setPhotoName(null);
     setIdImageFrontName(null);
     setIdImageBackName(null);
   }
 
+  function clearDuplicates() {
+    setDuplicates(null);
+  }
+
+  function closeAndReset() {
+    setOpen(false);
+    form.reset();
+    resetPickedImages();
+    clearDuplicates();
+  }
+
+  function showError(error: unknown) {
+    toast.error(error instanceof ApiError ? error.message : t('genericError'));
+  }
+
+  async function findUnconfirmedDuplicates(values: CustomerInput): Promise<CustomerDuplicate[]> {
+    if (customer || duplicates) {
+      return [];
+    }
+    try {
+      return await findDuplicates.mutateAsync({ name: values.name, phone: values.phone });
+    } catch {
+      return [];
+    }
+  }
+
   async function handleSubmit(values: CustomerInput) {
+    const matches = await findUnconfirmedDuplicates(values);
+    if (matches.length > 0) {
+      setDuplicates(matches);
+      return;
+    }
     try {
       await onSubmit(values);
       toast.success(customer ? t('updated') : t('created'));
-      setOpen(false);
-      form.reset();
-      resetPickedImages();
+      closeAndReset();
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : t('genericError'));
+      showError(error);
     }
+  }
+
+  async function selectExistingCustomer(duplicate: CustomerDuplicate) {
+    if (!onUseExisting) {
+      return;
+    }
+    try {
+      if (duplicate.status === 'DELETED') {
+        await restoreCustomer.mutateAsync(duplicate.id);
+        toast.success(tCustomers('restored'));
+      }
+      onUseExisting({ id: duplicate.id, name: duplicate.name, phone: duplicate.phone });
+      closeAndReset();
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  function submitLabel(): string {
+    if (form.formState.isSubmitting) {
+      return t('saving');
+    }
+    if (customer) {
+      return t('saveChanges');
+    }
+    return duplicates ? t('saveAsNew') : t('create');
   }
 
   return (
@@ -81,11 +152,12 @@ export function CustomerFormDialog({
             notes: customer?.notes ?? '',
           });
           resetPickedImages();
+          clearDuplicates();
         }
       }}
     >
       <DialogTrigger render={trigger} />
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{customer ? t('editTitle') : t('newTitle')}</DialogTitle>
           <DialogDescription>{customer ? t('editDescription') : t('newDescription')}</DialogDescription>
@@ -99,7 +171,13 @@ export function CustomerFormDialog({
                 <FormItem>
                   <FormLabel>{t('name')}</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input
+                      {...field}
+                      onChange={(event) => {
+                        field.onChange(event);
+                        clearDuplicates();
+                      }}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -108,15 +186,21 @@ export function CustomerFormDialog({
             <FormField
               control={form.control}
               name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('phone')}</FormLabel>
-                  <FormControl>
-                    <PhoneInput {...field} onContactSelected={(phone) => field.onChange(phone)} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              render={({ field }) => {
+                const changePhone = (phone: string) => {
+                  field.onChange(phone);
+                  clearDuplicates();
+                };
+                return (
+                  <FormItem>
+                    <FormLabel>{t('phone')}</FormLabel>
+                    <FormControl>
+                      <PhoneInput {...field} onChange={changePhone} onContactSelected={changePhone} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
             />
             <FormField
               control={form.control}
@@ -173,10 +257,18 @@ export function CustomerFormDialog({
                 onPickedNameChange={setIdImageBackName}
               />
             </div>
+            {duplicates && (
+              <CustomerDuplicatesWarning
+                duplicates={duplicates}
+                pendingCustomerId={restoreCustomer.isPending ? (restoreCustomer.variables ?? null) : null}
+                disabled={isBusy}
+                onUse={onUseExisting && selectExistingCustomer}
+              />
+            )}
             <DialogFooter>
-              <Button type="submit" disabled={form.formState.isSubmitting}>
+              <Button type="submit" disabled={isBusy}>
                 {form.formState.isSubmitting && <Loader2 className="size-4 animate-spin" />}
-                {form.formState.isSubmitting ? t('saving') : customer ? t('saveChanges') : t('create')}
+                {submitLabel()}
               </Button>
             </DialogFooter>
           </form>

@@ -20,8 +20,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Link } from '@/i18n/navigation';
-import type { CustomerListItem } from '@/lib/api/customers';
+import { Link, useRouter } from '@/i18n/navigation';
+import { isCustomerInUseError, type CustomerListItem } from '@/lib/api/customers';
 import { useCreateCustomer, useCustomers, useDeleteCustomer, usePrefetchCustomer } from '@/hooks/use-customers';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { ApiError } from '@/lib/api/client';
@@ -32,6 +32,7 @@ export default function CustomersPage() {
   const t = useTranslations('customers');
   const tCommon = useTranslations('common');
   const tStatus = useTranslations('status');
+  const router = useRouter();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<CustomerStatus>('ACTIVE');
   const [delayedOnly, setDelayedOnly] = useState(false);
@@ -48,6 +49,13 @@ export default function CustomersPage() {
   });
   const createCustomer = useCreateCustomer();
   const deleteCustomer = useDeleteCustomer();
+
+  function deleteErrorMessage(error: unknown): string {
+    if (isCustomerInUseError(error)) {
+      return t('deleteInUse');
+    }
+    return error instanceof ApiError ? error.message : t('deleteError');
+  }
 
   const columns: Column<CustomerListItem>[] = [
     {
@@ -111,7 +119,7 @@ export default function CustomersPage() {
                   await deleteCustomer.mutateAsync(customer.id);
                   toast.success(t('deleted'));
                 } catch (error) {
-                  toast.error(error instanceof ApiError ? error.message : t('deleteError'));
+                  toast.error(deleteErrorMessage(error));
                 }
               }}
             />
@@ -135,6 +143,7 @@ export default function CustomersPage() {
                 </Button>
               }
               onSubmit={(input) => createCustomer.mutateAsync(input)}
+              onUseExisting={(customer) => router.push(routes.customer(customer.id))}
             />
           }
         />

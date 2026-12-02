@@ -1,6 +1,6 @@
 'use client';
 
-import { FileText, Plus } from 'lucide-react';
+import { FileText, Plus, SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { DataTable, type Column } from '@/components/shared/data-table';
@@ -10,6 +10,7 @@ import { Money } from '@/components/shared/money';
 import { FadeIn } from '@/components/shared/motion';
 import { PageHeader } from '@/components/shared/page-header';
 import { PaginationControls } from '@/components/shared/pagination-controls';
+import { SearchInput } from '@/components/shared/search-input';
 import { Section } from '@/components/shared/section';
 import { TableSkeleton } from '@/components/shared/skeletons';
 import { StatusBadge } from '@/components/shared/status-badge';
@@ -21,6 +22,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from '@/i18n/navigation';
 import type { ContractListItem } from '@/lib/api/contracts';
 import { useContracts, useContractTags, usePrefetchContract } from '@/hooks/use-contracts';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { ContractStatus, CONTRACT_STATUSES } from '@/lib/enums';
 import { routes } from '@/lib/routes';
 
@@ -34,10 +36,13 @@ export default function ContractsPage() {
   const [delayedOnly, setDelayedOnly] = useState(false);
   const [tag, setTag] = useState<string | undefined>(undefined);
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search.trim(), 300);
 
   const { data: tags } = useContractTags();
   const prefetchContract = usePrefetchContract();
   const { data, isLoading, isError } = useContracts({
+    q: debouncedSearch || undefined,
     status,
     delayedOnly: delayedOnly || undefined,
     tag,
@@ -134,6 +139,15 @@ export default function ContractsPage() {
           </Tabs>
 
           <div className="flex flex-wrap items-center gap-3">
+            <SearchInput
+              value={search}
+              onChange={(value) => {
+                setSearch(value);
+                setPage(1);
+              }}
+              placeholder={t('searchPlaceholder')}
+              className="max-w-sm"
+            />
             {tags && tags.length > 0 && (
               <Select
                 value={tag ?? ALL_TAGS}
@@ -173,6 +187,10 @@ export default function ContractsPage() {
         ) : isError || !data ? (
           <Section>
             <EmptyState icon={FileText} title={t('loadError')} description={tCommon('tryAgain')} />
+          </Section>
+        ) : data.data.length === 0 && debouncedSearch ? (
+          <Section>
+            <EmptyState icon={SearchX} title={t('noResults')} />
           </Section>
         ) : data.data.length === 0 ? (
           <Section>
