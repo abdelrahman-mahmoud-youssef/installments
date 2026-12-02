@@ -71,6 +71,7 @@ export interface ContractDetail extends Omit<ContractListItem, 'customer' | 'has
 }
 
 export type ContractListParams = {
+  q?: string;
   status?: ContractStatus;
   customerId?: string;
   delayedOnly?: boolean;

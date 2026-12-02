@@ -13,8 +13,10 @@ import { FloatingActionBar } from '@/components/ui/floating-action-bar';
 import { FilterChips } from '@/components/ui/filter-chips';
 import { SkeletonCardList } from '@/components/ui/skeleton';
 import { useContracts, useContractTags } from '@/hooks/queries';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useI18n } from '@/i18n/i18n-context';
 import { useCollapsingLargeTitle } from '@/navigation/use-collapsing-large-title';
+import { useHeaderSearchBarOptions } from '@/navigation/use-header-search-bar-options';
 import { useTheme } from '@/theme/theme-context';
 import { floatingActionClearance, spacing } from '@/theme/tokens';
 
@@ -28,10 +30,17 @@ export default function ContractsScreen() {
   const [filter, setFilter] = useState<ContractFilter>('ACTIVE');
   const [tag, setTag] = useState<string | null>(null);
   const [isTagFilterOpen, setIsTagFilterOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const searchBarOptions = useHeaderSearchBarOptions({
+    placeholder: t('contracts.searchPlaceholder'),
+    onSearch: setSearch,
+  });
   const tagsQuery = useContractTags(isAdmin);
   const tags = tagsQuery.data ?? [];
 
   const query = useContracts({
+    q: debouncedSearch || undefined,
     status: filter === 'all' || filter === 'delayed' ? undefined : filter,
     delayedOnly: filter === 'delayed' || undefined,
     tag: tag ?? undefined,
@@ -45,7 +54,7 @@ export default function ContractsScreen() {
 
   return (
     <>
-      <Stack.Screen options={headerOptions} />
+      <Stack.Screen options={{ ...headerOptions, headerSearchBarOptions: searchBarOptions }} />
       <FlatList
         {...scrollProps}
         data={contracts}
@@ -57,6 +66,7 @@ export default function ContractsScreen() {
           gap: spacing.md,
           flexGrow: 1,
         }}
+        keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.4}
         onEndReached={() => {
           if (hasNextPage && !isFetchingNextPage) {
@@ -88,6 +98,8 @@ export default function ContractsScreen() {
               <SkeletonCardList count={5} />
             ) : !data ? (
               <ErrorState error={error} onRetry={() => void refetch()} />
+            ) : debouncedSearch ? (
+              <EmptyState icon="search-outline" title={t('contracts.emptySearch')} />
             ) : (
               <EmptyState
                 icon="document-text-outline"
