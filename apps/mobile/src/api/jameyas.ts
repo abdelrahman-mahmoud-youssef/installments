@@ -201,6 +201,10 @@ export function updateJameya(id: string, input: UpdateJameyaInput): Promise<Jame
   return apiClient.patch(`jameyas/${id}`, input);
 }
 
+export function cancelJameya(id: string): Promise<JameyaDetail> {
+  return apiClient.patch(`jameyas/${id}/status`, { status: 'CANCELLED' satisfies JameyaStatus });
+}
+
 export function listJameyaPayments(
   id: string,
   params: { page: number; limit: number },

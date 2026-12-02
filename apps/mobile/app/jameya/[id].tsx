@@ -5,9 +5,9 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { JameyaCycle, JameyaMember } from '@/api/jameyas';
 import { useAuth } from '@/auth/auth-context';
 import { jameyaForbiddenMessage } from '@/components/jameyas/jameya-access';
+import { JameyaActions } from '@/components/jameyas/jameya-actions';
 import { JameyaCollectSheet } from '@/components/jameyas/jameya-collect-sheet';
 import { JameyaCurrentTurnCard } from '@/components/jameyas/jameya-current-turn-card';
-import { JameyaEditSheet } from '@/components/jameyas/jameya-edit-sheet';
 import { JameyaMemberSheet } from '@/components/jameyas/jameya-member-sheet';
 import { JameyaMembersStatements } from '@/components/jameyas/jameya-members-statements';
 import { JameyaMembersGrid } from '@/components/jameyas/jameya-members-grid';
@@ -36,7 +36,7 @@ import { floatingActionClearance, spacing } from '@/theme/tokens';
 
 type DetailTab = 'current' | 'details';
 
-type OpenSheet = 'payment' | 'payout' | 'edit' | 'grid' | 'payments' | null;
+type OpenSheet = 'payment' | 'payout' | 'grid' | 'payments' | null;
 
 export default function JameyaDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -49,6 +49,7 @@ export default function JameyaDetailScreen() {
   const [memberId, setMemberId] = useState<string | null>(null);
   const [tab, setTab] = useState<DetailTab>('current');
   const [collectMember, setCollectMember] = useState<JameyaMember | null>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const forbiddenMessage = jameyaForbiddenMessage(error);
   const closeSheet = () => setOpenSheet(null);
 
@@ -82,12 +83,12 @@ export default function JameyaDetailScreen() {
           headerRight: isAdmin
             ? () => (
                 <PressableScale
-                  onPress={() => setOpenSheet('edit')}
+                  onPress={() => setIsMenuOpen(true)}
                   accessibilityRole="button"
-                  accessibilityLabel={t('jameyas.editDialog.trigger')}
+                  accessibilityLabel={t('jameyas.detail.moreActions')}
                   hitSlop={spacing.sm}
                 >
-                  <Ionicons name="create-outline" size={24} color={colors.primary} />
+                  <Ionicons name="ellipsis-horizontal-circle" size={26} color={colors.primary} />
                 </PressableScale>
               )
             : undefined,
@@ -110,6 +111,17 @@ export default function JameyaDetailScreen() {
             pot: formatMoney(data.potAmount, locale),
           })}
         </AppText>
+
+        {data.status === 'CANCELLED' ? (
+          <Card style={{ backgroundColor: colors.surfaceMuted, borderColor: colors.border }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <Ionicons name="close-circle-outline" size={22} color={colors.textMuted} />
+              <AppText variant="bodyStrong" tone="muted" style={{ flex: 1 }}>
+                {t('jameyas.detail.cancelledNotice')}
+              </AppText>
+            </View>
+          </Card>
+        ) : null}
 
         <SegmentedControl
           options={[
@@ -204,7 +216,7 @@ export default function JameyaDetailScreen() {
             holderId={payoutTarget?.customerId ?? null}
             onClose={closeSheet}
           />
-          <JameyaEditSheet visible={openSheet === 'edit'} jameya={data} onClose={closeSheet} />
+          <JameyaActions jameya={data} isMenuOpen={isMenuOpen} onMenuClose={() => setIsMenuOpen(false)} />
         </>
       ) : null}
     </>

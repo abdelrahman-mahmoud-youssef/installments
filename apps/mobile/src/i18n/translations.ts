@@ -524,6 +524,7 @@ const en = {
       paymentMethodTransaction_create: 'Logged wallet transaction',
       jameya_create: 'Created jameya',
       jameya_update: 'Updated jameya',
+      jameya_cancel: 'Cancelled jameya',
       jameyaPayment_create: 'Recorded jameya payment',
       jameyaPayout_create: 'Handed over jameya payout',
       settings_branding_about_image_upload: 'Uploaded shop image',
@@ -1023,6 +1024,14 @@ const en = {
       receipt: 'Transfer screenshot (optional)',
       receiptHint: 'Attach a screenshot of the transfer',
       viewReceipt: 'View the transfer screenshot',
+      moreActions: 'Jameya options',
+      cancelJameya: 'Cancel jameya',
+      cancelTitle: 'Cancel this jameya?',
+      cancelConfirm:
+        '“{name}” will stop: no more payments, payouts or reminders. What each member paid and received stays on record. This cannot be undone.',
+      cancelled: 'Jameya cancelled',
+      cancelledNotice:
+        'This jameya was cancelled. The amounts below are what each member paid and received until then.',
     },
     grid: {
       member: 'Member',
@@ -1679,6 +1688,7 @@ const ar: typeof en = {
       paymentMethodTransaction_create: 'سجّل معاملة محفظة',
       jameya_create: 'أنشأ جمعية',
       jameya_update: 'عدّل جمعية',
+      jameya_cancel: 'ألغى جمعية',
       jameyaPayment_create: 'سجّل دفعة جمعية',
       jameyaPayout_create: 'سلّم قبض جمعية',
       settings_branding_about_image_upload: 'رفع صورة المتجر',
@@ -2178,6 +2188,13 @@ const ar: typeof en = {
       receipt: 'صورة التحويل (اختياري)',
       receiptHint: 'ارفع صورة التحويل',
       viewReceipt: 'شوف صورة التحويل',
+      moreActions: 'خيارات الجمعية',
+      cancelJameya: 'إلغاء الجمعية',
+      cancelTitle: 'إلغاء الجمعية دي؟',
+      cancelConfirm:
+        '«{name}» هتقف: مفيش دفعات ولا قبض ولا تذكيرات تاني. اللي دفعه وقبضه كل عضو هيفضل متسجّل. مينفعش ترجع في الخطوة دي.',
+      cancelled: 'تم إلغاء الجمعية',
+      cancelledNotice: 'الجمعية دي اتلغت. المبالغ اللي تحت هي اللي كل عضو دفعه وقبضه لحد الإلغاء.',
     },
     grid: {
       member: 'العضو',

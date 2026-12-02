@@ -17,6 +17,7 @@ import { listAuditLogs } from '@/api/audit';
 import { ChangePasswordInput, changePassword, disableTwoFactor, enableTwoFactor, setupTwoFactor } from '@/api/auth';
 import { getBranding, removeLogo, UpdateBrandingInput, updateBranding, uploadLogo } from '@/api/branding';
 import {
+  cancelJameya,
   createJameya,
   CreateJameyaInput,
   createJameyaPayment,
@@ -847,6 +848,18 @@ export function useCreateJameyaPayout(id: string) {
       createJameyaPayout(id, cycleId, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.jameyasRoot });
+    },
+  });
+}
+
+export function useCancelJameya(jameyaId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => cancelJameya(jameyaId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.jameyasRoot });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.customersRoot });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
     },
   });
 }
