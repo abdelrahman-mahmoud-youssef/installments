@@ -21,7 +21,7 @@ import { overdueInstallmentWhere } from '../../common/installments/overdue-where
 import { buildPaginatedResult, PaginatedResult } from '../../common/pagination/paginated-result.interface';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
-import { normalizeCustomerName, normalizeCustomerPhone } from './customer-input';
+import { buildCustomerSearchConditions } from './customer-search';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { CustomerDuplicatesQueryDto } from './dto/customer-duplicates-query.dto';
 import { CustomerNotificationQueryDto } from './dto/customer-notification-query.dto';
@@ -66,7 +66,7 @@ export class CustomersService {
     const where: Prisma.CustomerWhereInput = {
       tenantId,
       ...(query.status && { status: query.status }),
-      ...(query.q && { OR: buildSearchConditions(query.q) }),
+      ...(query.q && { OR: buildCustomerSearchConditions(query.q) }),
       ...(query.delayedOnly && {
         contracts: { some: { installments: { some: overdueInstallmentWhere(today) } } },
       }),
@@ -245,12 +245,4 @@ export class CustomersService {
     const { buffer, extension } = decodeImageUpload(photo, MAX_CUSTOMER_PHOTO_UPLOAD_BYTES);
     return this.storage.saveImageWithThumbnails(`customer-photos/${tenantId}/${randomUUID()}.${extension}`, buffer);
   }
-}
-
-function buildSearchConditions(search: string): Prisma.CustomerWhereInput[] {
-  const phone = normalizeCustomerPhone(search);
-  return [
-    { name: { contains: normalizeCustomerName(search), mode: Prisma.QueryMode.insensitive } },
-    ...(phone ? [{ phone: { contains: phone } }] : []),
-  ];
 }

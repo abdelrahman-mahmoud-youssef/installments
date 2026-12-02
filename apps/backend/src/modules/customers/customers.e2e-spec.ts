@@ -219,6 +219,28 @@ describe('Customers', () => {
     );
   });
 
+  it('searches contracts by product, tag, customer name or customer phone', async () => {
+    const ziad = await createCustomer('زياد متولي الشوري', '01000009352');
+    const fares = await createCustomer('Fares', '01001233906');
+    const ziadContract = await (await createContract(ziad.id)).json();
+    const faresContract = await (await createContract(fares.id)).json();
+    await prisma.contract.update({ where: { id: ziadContract.id }, data: { productName: 'ايفون 16 برو ماكس' } });
+    await prisma.contract.update({ where: { id: faresContract.id }, data: { productName: 'Samsung', tag: 'Gold plan' } });
+
+    const search = async (text: string, extra = '') => {
+      const response = await request('GET', `/contracts?q=${encodeURIComponent(text)}${extra}`);
+      expect(response.status).toBe(200);
+      return (await response.json()).data.map((item: { id: string }) => item.id);
+    };
+
+    expect(await search('16 برو')).toEqual([ziadContract.id]);
+    expect(await search('gold')).toEqual([faresContract.id]);
+    expect(await search('  زياد ')).toEqual([ziadContract.id]);
+    expect(await search('‭٠١٠٠١ ٢٣٣‬')).toEqual([faresContract.id]);
+    expect(await search('Samsung', '&status=CANCELLED')).toEqual([]);
+    expect(await search('nothing like this')).toEqual([]);
+  });
+
   it('keeps every customer route inside its own shop', async () => {
     const customer = await createCustomer('Mine', '01000000004');
     const otherShop = await prisma.tenant.create({

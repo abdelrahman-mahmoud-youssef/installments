@@ -10,6 +10,7 @@ import { generateDueDates } from '../../common/installments/recurrence';
 import { buildPaginatedResult, PaginatedResult } from '../../common/pagination/paginated-result.interface';
 import { TenantLocation } from '../../common/tenant-branding';
 import { PrismaService } from '../../prisma/prisma.service';
+import { buildCustomerSearchConditions } from '../customers/customer-search';
 import { ShareLinksService } from '../share-links/share-links.service';
 import { DEFAULT_REMINDER_MESSAGE_TOGGLES } from '../settings/settings.service';
 import { StorageService } from '../storage/storage.service';
@@ -115,6 +116,7 @@ export class ContractsService {
       ...(query.customerId && { customerId: query.customerId }),
       ...(query.delayedOnly && { installments: { some: overdueInstallmentWhere(getUtcToday()) } }),
       ...(query.tag && { tag: query.tag }),
+      ...(query.q && { OR: buildContractSearchConditions(query.q) }),
     };
 
     const [data, total] = await Promise.all([
@@ -294,4 +296,13 @@ export class ContractsService {
       contract.customer.notificationLanguage,
     );
   }
+}
+
+function buildContractSearchConditions(search: string): Prisma.ContractWhereInput[] {
+  const text = search.trim();
+  return [
+    { productName: { contains: text, mode: Prisma.QueryMode.insensitive } },
+    { tag: { contains: text, mode: Prisma.QueryMode.insensitive } },
+    { customer: { OR: buildCustomerSearchConditions(search) } },
+  ];
 }
