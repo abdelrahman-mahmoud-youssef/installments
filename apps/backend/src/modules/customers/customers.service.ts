@@ -4,6 +4,7 @@ import {
   BroadcastRecipientStatus,
   ContractStatus,
   Customer,
+  CustomerKind,
   CustomerStatus,
   JameyaStatus,
   Prisma,
@@ -61,12 +62,16 @@ export class CustomersService {
     return this.prisma.customer.create({ data: { ...rest, tenantId, photoUrl, idImageFrontUrl, idImageBackUrl } });
   }
 
-  async findAll(tenantId: string, query: CustomerQueryDto): Promise<PaginatedResult<CustomerListItem>> {
+  async findAll(
+    tenantId: string,
+    query: CustomerQueryDto,
+    allowedKinds?: CustomerKind[],
+  ): Promise<PaginatedResult<CustomerListItem>> {
     const today = getUtcToday();
     const where: Prisma.CustomerWhereInput = {
       tenantId,
       ...(query.status && { status: query.status }),
-      ...(query.kind && { kind: query.kind }),
+      ...kindFilter(query.kind, allowedKinds),
       ...(query.q && { OR: buildCustomerSearchConditions(query.q) }),
       ...(query.delayedOnly && {
         contracts: { some: { installments: { some: overdueInstallmentWhere(today) } } },
@@ -91,7 +96,11 @@ export class CustomersService {
     return buildPaginatedResult(data, total, query.page, query.limit);
   }
 
-  async findDuplicates(tenantId: string, query: CustomerDuplicatesQueryDto): Promise<CustomerDuplicate[]> {
+  async findDuplicates(
+    tenantId: string,
+    query: CustomerDuplicatesQueryDto,
+    allowedKinds?: CustomerKind[],
+  ): Promise<CustomerDuplicate[]> {
     const conditions: Prisma.CustomerWhereInput[] = [
       ...(query.phone ? [{ phone: query.phone }] : []),
       ...(query.name ? [{ name: { equals: query.name, mode: Prisma.QueryMode.insensitive } }] : []),
@@ -100,7 +109,7 @@ export class CustomersService {
       return [];
     }
     return this.prisma.customer.findMany({
-      where: { tenantId, ...(query.kind && { kind: query.kind }), OR: conditions },
+      where: { tenantId, ...kindFilter(query.kind, allowedKinds), OR: conditions },
       select: { id: true, name: true, phone: true, status: true },
       orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
       take: MAX_CUSTOMER_DUPLICATE_MATCHES,
@@ -246,4 +255,11 @@ export class CustomersService {
     const { buffer, extension } = decodeImageUpload(photo, MAX_CUSTOMER_PHOTO_UPLOAD_BYTES);
     return this.storage.saveImageWithThumbnails(`customer-photos/${tenantId}/${randomUUID()}.${extension}`, buffer);
   }
+}
+
+function kindFilter(kind: CustomerKind | undefined, allowedKinds: CustomerKind[] | undefined): Prisma.CustomerWhereInput {
+  if (kind) {
+    return { kind };
+  }
+  return allowedKinds ? { kind: { in: allowedKinds } } : {};
 }

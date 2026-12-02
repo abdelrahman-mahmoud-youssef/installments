@@ -42,8 +42,12 @@ export class AuditLogService {
     }
   }
 
-  async findAll(tenantId: string, query: AuditLogQueryDto): Promise<PaginatedResult<Prisma.AuditLogGetPayload<object>>> {
-    const where: Prisma.AuditLogWhereInput = { tenantId };
+  async findAll(
+    tenantId: string,
+    query: AuditLogQueryDto,
+    visibleWhere: Prisma.AuditLogWhereInput = {},
+  ): Promise<PaginatedResult<Prisma.AuditLogGetPayload<object>>> {
+    const where: Prisma.AuditLogWhereInput = { tenantId, ...visibleWhere };
 
     const [data, total] = await Promise.all([
       this.prisma.auditLog.findMany({

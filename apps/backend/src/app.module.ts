@@ -32,6 +32,8 @@ import { ShareLinksModule } from './modules/share-links/share-links.module';
 import { SupportModule } from './modules/support/support.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { AccessGuard } from './modules/staff-access/access.guard';
+import { AppVersionGuard } from './common/guards/app-version.guard';
 
 @Module({
   imports: [
@@ -74,8 +76,10 @@ import { PrismaModule } from './prisma/prisma.module';
     PushModule,
   ],
   providers: [
+    { provide: APP_GUARD, useClass: AppVersionGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: AccessGuard },
     { provide: APP_GUARD, useClass: SubscriptionGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

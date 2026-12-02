@@ -1,10 +1,18 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { AccessLevel, Role, WalletAccess } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { DEACTIVATED_ACCOUNT_MESSAGE } from '../../common/constants';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  ADMIN_ACCESS,
+  NO_ACCESS,
+  StaffAccessProfile,
+  toAccessProfile,
+  withShopFeatures,
+} from '../staff-access/staff-access';
 import { JwtPayload } from './jwt-payload.interface';
 
 @Injectable()
@@ -30,21 +38,31 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       select: {
         isActive: true,
         walletAccess: true,
+        staffAccess: true,
         tenant: { select: { subscriptionExpiresOn: true, jameyaEnabled: true } },
       },
     });
     if (!user || !user.isActive) {
       throw new UnauthorizedException(DEACTIVATED_ACCOUNT_MESSAGE);
     }
+    const access = withShopFeatures(
+      payload.role === Role.ADMIN ? ADMIN_ACCESS : user.staffAccess ? toAccessProfile(user.staffAccess) : NO_ACCESS,
+      user.tenant.jameyaEnabled,
+    );
     return {
       userId: payload.sub,
       tenantId: payload.tenantId,
       role: payload.role,
       email: payload.email,
       name: payload.name ?? payload.email,
-      walletAccess: user.walletAccess,
+      walletAccess: effectiveWalletAccess(user.walletAccess, access),
       subscriptionExpiresOn: user.tenant.subscriptionExpiresOn,
       jameyaEnabled: user.tenant.jameyaEnabled,
+      access,
     };
   }
+}
+
+function effectiveWalletAccess(walletAccess: WalletAccess, access: StaffAccessProfile): WalletAccess {
+  return access.modules.wallets === AccessLevel.HIDDEN ? WalletAccess.NONE : walletAccess;
 }

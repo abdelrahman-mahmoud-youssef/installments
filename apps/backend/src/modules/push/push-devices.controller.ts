@@ -4,8 +4,10 @@ import { AuthenticatedUser, CurrentUser } from '../../common/decorators/current-
 import { RegisterPushDeviceDto } from './dto/register-push-device.dto';
 import { UnregisterPushDeviceDto } from './dto/unregister-push-device.dto';
 import { PushService } from './push.service';
+import { AnyStaff } from '../staff-access/access.decorator';
 
 @AllowWithoutSubscription()
+@AnyStaff()
 @Controller('push/devices')
 export class PushDevicesController {
   constructor(private readonly pushService: PushService) {}

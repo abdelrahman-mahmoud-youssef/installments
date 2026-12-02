@@ -7,6 +7,7 @@ import { BrandingService, TenantBranding } from './branding.service';
 import { UpdateBrandingDto } from './dto/update-branding.dto';
 import { UploadAboutImageDto } from './dto/upload-about-image.dto';
 import { UploadLogoDto } from './dto/upload-logo.dto';
+import { AnyStaff } from '../staff-access/access.decorator';
 
 @Controller('settings/branding')
 @Roles(Role.ADMIN)
@@ -14,6 +15,8 @@ export class BrandingController {
   constructor(private readonly brandingService: BrandingService) {}
 
   @Get()
+  @Roles(Role.ADMIN, Role.STAFF)
+  @AnyStaff()
   getBranding(@CurrentUser() user: AuthenticatedUser): Promise<TenantBranding> {
     return this.brandingService.getBranding(user.tenantId);
   }

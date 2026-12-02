@@ -94,6 +94,12 @@ enum WalletAccess {
   SELECTED
 }
 
+enum AccessLevel {
+  HIDDEN
+  VIEW
+  ACT
+}
+
 enum SubscriptionSource {
   PLAN
   OFFER
@@ -190,6 +196,7 @@ model Tenant {
   offers                    Offer[]
   shareLinks                ShareLink[]
   staffWalletGrants         StaffWalletGrant[]
+  staffAccess               StaffAccess[]
   reminderMessageSettings   ReminderMessageSettings?
   subscriptions             TenantSubscription[]
   jameyas                   Jameya[]
@@ -302,6 +309,8 @@ model User {
   supportMessages       SupportMessage[]
   pushDevices           PushDevice[]
   walletGrants          StaffWalletGrant[]
+  staffAccess           StaffAccess?
+  lastAppVersion        String?
 
   @@index([tenantId, role])
 }
@@ -866,4 +875,28 @@ model JameyaPayout {
   @@unique([tenantId, clientRequestId])
   @@index([cycleId, customerId])
   @@index([tenantId, paidAt])
+}
+
+model StaffAccess {
+  userId               String      @id
+  tenantId             String
+  customers            AccessLevel
+  contracts            AccessLevel
+  paymentClaims        AccessLevel
+  jameyas              AccessLevel
+  wallets              AccessLevel
+  reports              AccessLevel
+  dashboard            AccessLevel
+  adsAndOffers         AccessLevel
+  activityLog          AccessLevel
+  handOverJameyaPayout Boolean     @default(false)
+  cancelContract       Boolean     @default(false)
+  adjustWalletBalance  Boolean     @default(false)
+  deleteCustomer       Boolean     @default(false)
+  preset               String?
+  updatedAt            DateTime    @updatedAt
+  user                 User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant               Tenant      @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
 }

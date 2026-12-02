@@ -53,6 +53,10 @@ import {
   generateTotpSecret,
   verifyTotpCode,
 } from './two-factor';
+import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
+import { StaffAccessProfile } from '../staff-access/staff-access';
+
+const APP_VERSION_PATTERN = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 
 const TWO_FACTOR_ISSUER = 'Installments';
 const TWO_FACTOR_CHALLENGE_EXPIRY = '5m';
@@ -98,6 +102,7 @@ export interface CurrentUserResponse {
   tenantId: string;
   role: User['role'];
   walletAccess: WalletAccess;
+  access: StaffAccessProfile;
   twoFactorEnabled: boolean;
   tenant: CurrentUserTenant;
   subscription: CurrentUserSubscription;
@@ -114,18 +119,12 @@ export class AuthService {
     private readonly mail: MailService,
   ) {}
 
-  async getCurrentUser(user: {
-    userId: string;
-    name: string;
-    email: string;
-    tenantId: string;
-    role: User['role'];
-  }): Promise<CurrentUserResponse> {
-    const { twoFactorEnabled, walletAccess, tenant } = await this.prisma.user.findUniqueOrThrow({
+  async getCurrentUser(user: AuthenticatedUser, appVersion?: string): Promise<CurrentUserResponse> {
+    const { twoFactorEnabled, lastAppVersion, tenant } = await this.prisma.user.findUniqueOrThrow({
       where: { id: user.userId },
       select: {
         twoFactorEnabled: true,
-        walletAccess: true,
+        lastAppVersion: true,
         tenant: {
           select: {
             slug: true,
@@ -140,13 +139,17 @@ export class AuthService {
         },
       },
     });
+    if (appVersion && APP_VERSION_PATTERN.test(appVersion) && appVersion !== lastAppVersion) {
+      await this.prisma.user.update({ where: { id: user.userId }, data: { lastAppVersion: appVersion } });
+    }
     return {
       id: user.userId,
       name: user.name,
       email: user.email,
       tenantId: user.tenantId,
       role: user.role,
-      walletAccess: resolveEffectiveWalletAccess({ role: user.role, walletAccess }),
+      walletAccess: resolveEffectiveWalletAccess(user),
+      access: user.access,
       twoFactorEnabled,
       tenant: {
         slug: tenant.slug,

@@ -18,6 +18,9 @@ import { CustomerDuplicatesQueryDto } from './dto/customer-duplicates-query.dto'
 import { CustomerNotificationQueryDto } from './dto/customer-notification-query.dto';
 import { CustomerQueryDto } from './dto/customer-query.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
+import { AccessLevel } from '@prisma/client';
+import { CustomerAccess } from '../staff-access/access.decorator';
+import { allowedCustomerKinds, withoutHiddenContracts } from '../staff-access/access-filters';
 
 @Controller('customers')
 export class CustomersController {
@@ -25,26 +28,31 @@ export class CustomersController {
 
   @Post()
   @Audit('customer.create', 'Customer')
+  @CustomerAccess(AccessLevel.ACT)
   create(@CurrentUser() user: AuthenticatedUser, @Body() createCustomerDto: CreateCustomerDto) {
     return this.customersService.create(user.tenantId, createCustomerDto);
   }
 
   @Get()
+  @CustomerAccess(AccessLevel.VIEW)
   findAll(@CurrentUser() user: AuthenticatedUser, @Query() query: CustomerQueryDto) {
-    return this.customersService.findAll(user.tenantId, query);
+    return this.customersService.findAll(user.tenantId, query, allowedCustomerKinds(user));
   }
 
   @Get('duplicates')
+  @CustomerAccess(AccessLevel.VIEW)
   findDuplicates(@CurrentUser() user: AuthenticatedUser, @Query() query: CustomerDuplicatesQueryDto) {
-    return this.customersService.findDuplicates(user.tenantId, query);
+    return this.customersService.findDuplicates(user.tenantId, query, allowedCustomerKinds(user));
   }
 
   @Get(':id')
-  findOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
-    return this.customersService.findOne(user.tenantId, id);
+  @CustomerAccess(AccessLevel.VIEW)
+  async findOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+    return withoutHiddenContracts(user, await this.customersService.findOne(user.tenantId, id));
   }
 
   @Get(':id/notifications')
+  @CustomerAccess(AccessLevel.VIEW)
   getNotificationHistory(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -55,6 +63,7 @@ export class CustomersController {
 
   @Patch(':id')
   @Audit('customer.update', 'Customer')
+  @CustomerAccess(AccessLevel.ACT)
   update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -65,6 +74,7 @@ export class CustomersController {
 
   @Patch(':id/restore')
   @Audit('customer.restore', 'Customer')
+  @CustomerAccess(AccessLevel.ACT)
   restore(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.customersService.restore(user.tenantId, id);
   }
@@ -72,6 +82,7 @@ export class CustomersController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Audit('customer.delete', 'Customer')
+  @CustomerAccess(AccessLevel.ACT, 'deleteCustomer')
   remove(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.customersService.remove(user.tenantId, id);
   }

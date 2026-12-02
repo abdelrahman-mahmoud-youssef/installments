@@ -7,6 +7,7 @@ import { ALLOW_WITHOUT_SUBSCRIPTION_KEY } from '../decorators/allow-without-subs
 import { AuthenticatedUser } from '../decorators/current-user.decorator';
 import { IS_PLATFORM_ROUTE_KEY } from '../decorators/platform-route.decorator';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
+import { ADMIN_ACCESS } from '../../modules/staff-access/staff-access';
 import { SubscriptionGuard } from './subscription.guard';
 
 function buildUser(subscriptionExpiresOn: Date): AuthenticatedUser {
@@ -19,6 +20,7 @@ function buildUser(subscriptionExpiresOn: Date): AuthenticatedUser {
     walletAccess: WalletAccess.NONE,
     subscriptionExpiresOn,
     jameyaEnabled: false,
+    access: ADMIN_ACCESS,
   };
 }
 

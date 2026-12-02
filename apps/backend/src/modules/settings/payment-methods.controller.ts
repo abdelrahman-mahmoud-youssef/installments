@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
-import { PaymentMethod, Role } from '@prisma/client';
+import { AccessLevel, PaymentMethod, Role } from '@prisma/client';
 import { Audit } from '../../common/decorators/audit.decorator';
 import { AuthenticatedUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -7,6 +7,7 @@ import { CreatePaymentMethodDto } from './dto/create-payment-method.dto';
 import { UpdatePaymentMethodDto } from './dto/update-payment-method.dto';
 import { PaymentMethodsService, PaymentMethodWithUsage } from './payment-methods.service';
 import { WalletRoute } from './wallet-access/wallet-route.decorator';
+import { Access } from '../staff-access/access.decorator';
 
 @Controller('settings/payment-methods')
 @Roles(Role.ADMIN)
@@ -15,6 +16,7 @@ export class PaymentMethodsController {
 
   @Get()
   @WalletRoute()
+  @Access('wallets', AccessLevel.VIEW)
   listPaymentMethods(@CurrentUser() user: AuthenticatedUser): Promise<PaymentMethodWithUsage[]> {
     return this.paymentMethodsService.listPaymentMethods(user);
   }

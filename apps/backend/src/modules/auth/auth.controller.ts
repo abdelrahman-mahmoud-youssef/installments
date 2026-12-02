@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AllowWithoutSubscription } from '../../common/decorators/allow-without-subscription.decorator';
 import { AuthenticatedUser, CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -22,8 +32,11 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyTwoFactorDto } from './dto/verify-two-factor.dto';
+import { AnyStaff } from '../staff-access/access.decorator';
+import { APP_VERSION_HEADER } from '../../common/constants';
 
 @AllowWithoutSubscription()
+@AnyStaff()
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -63,8 +76,11 @@ export class AuthController {
   }
 
   @Get('me')
-  getMe(@CurrentUser() user: AuthenticatedUser): Promise<CurrentUserResponse> {
-    return this.authService.getCurrentUser(user);
+  getMe(
+    @CurrentUser() user: AuthenticatedUser,
+    @Headers(APP_VERSION_HEADER) appVersion?: string,
+  ): Promise<CurrentUserResponse> {
+    return this.authService.getCurrentUser(user, appVersion);
   }
 
   @Patch('password')

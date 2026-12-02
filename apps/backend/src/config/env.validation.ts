@@ -26,6 +26,7 @@ export const envValidationSchema = Joi.object({
   PLATFORM_ADMIN_NAME: Joi.string().default('Platform Admin'),
   FRONTEND_URL: Joi.string().optional(),
   ROOT_DOMAIN: Joi.string().optional(),
+  MIN_MOBILE_APP_VERSION: Joi.string().pattern(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/).allow('').optional(),
   REDIS_URL: Joi.string().uri().optional(),
   REDIS_HOST: Joi.string().default('localhost'),
   REDIS_PORT: Joi.number().port().default(6379),

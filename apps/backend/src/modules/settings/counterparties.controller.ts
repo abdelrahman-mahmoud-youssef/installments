@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { AccessLevel, Role } from '@prisma/client';
 import { Audit } from '../../common/decorators/audit.decorator';
 import { AuthenticatedUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -10,6 +10,7 @@ import { CreateCounterpartyAdjustmentDto } from './dto/create-counterparty-adjus
 import { CreateCounterpartyDto } from './dto/create-counterparty.dto';
 import { UpdateCounterpartyDto } from './dto/update-counterparty.dto';
 import { WalletRoute } from './wallet-access/wallet-route.decorator';
+import { Access } from '../staff-access/access.decorator';
 
 @Controller('settings/counterparties')
 @Roles(Role.ADMIN)
@@ -18,6 +19,7 @@ export class CounterpartiesController {
 
   @Get()
   @WalletRoute()
+  @Access('wallets', AccessLevel.VIEW)
   findAll(@CurrentUser() user: AuthenticatedUser, @Query() query: CounterpartyQueryDto) {
     return this.counterpartiesService.findAll(user.tenantId, query);
   }
@@ -25,18 +27,21 @@ export class CounterpartiesController {
   @Post()
   @WalletRoute()
   @Audit('counterparty.create', 'Counterparty')
+  @Access('wallets', AccessLevel.ACT)
   create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateCounterpartyDto) {
     return this.counterpartiesService.create(user.tenantId, dto);
   }
 
   @Get(':id')
   @WalletRoute()
+  @Access('wallets', AccessLevel.VIEW)
   findOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.counterpartiesService.findOne(user.tenantId, id);
   }
 
   @Get(':id/history')
   @WalletRoute()
+  @Access('wallets', AccessLevel.VIEW)
   getHistory(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -60,6 +65,8 @@ export class CounterpartiesController {
 
   @Post(':id/adjustments')
   @Audit('counterparty.adjustment.create', 'CounterpartyAdjustment')
+  @WalletRoute()
+  @Access('wallets', AccessLevel.ACT, 'adjustWalletBalance')
   createAdjustment(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,

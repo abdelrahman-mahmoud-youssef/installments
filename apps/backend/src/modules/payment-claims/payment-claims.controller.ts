@@ -5,18 +5,22 @@ import { ApproveClaimDto } from './dto/approve-claim.dto';
 import { DeclineClaimDto } from './dto/decline-claim.dto';
 import { PaymentClaimQueryDto } from './dto/payment-claim-query.dto';
 import { PaymentClaimsService } from './payment-claims.service';
+import { AccessLevel } from '@prisma/client';
+import { Access } from '../staff-access/access.decorator';
 
 @Controller('payment-claims')
 export class PaymentClaimsController {
   constructor(private readonly paymentClaimsService: PaymentClaimsService) {}
 
   @Get()
+  @Access('paymentClaims', AccessLevel.VIEW)
   findAll(@CurrentUser() user: AuthenticatedUser, @Query() query: PaymentClaimQueryDto) {
     return this.paymentClaimsService.findAll(user.tenantId, query);
   }
 
   @Patch(':id/approve')
   @Audit('paymentClaim.approve', 'PaymentClaim')
+  @Access('paymentClaims', AccessLevel.ACT)
   approve(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
@@ -27,6 +31,7 @@ export class PaymentClaimsController {
 
   @Patch(':id/decline')
   @Audit('paymentClaim.decline', 'PaymentClaim')
+  @Access('paymentClaims', AccessLevel.ACT)
   decline(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,

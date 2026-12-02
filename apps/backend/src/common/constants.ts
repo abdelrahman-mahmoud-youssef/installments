@@ -99,6 +99,14 @@ export const SUBSCRIPTION_INACTIVE_ERROR_CODE = 'SUBSCRIPTION_INACTIVE';
 
 export const CUSTOMER_IN_USE_ERROR_CODE = 'CUSTOMER_IN_USE';
 
+export const ACCESS_DENIED_ERROR_CODE = 'ACCESS_DENIED';
+
+export const APP_VERSION_HEADER = 'x-app-version';
+
+export const UPGRADE_REQUIRED_ERROR_CODE = 'UPGRADE_REQUIRED';
+
+export const UPGRADE_REQUIRED_STATUS = 426;
+
 export const MAX_CUSTOMER_DUPLICATE_MATCHES = 5;
 
 export const DEACTIVATED_ACCOUNT_MESSAGE = 'This account has been deactivated. You can contact support.';

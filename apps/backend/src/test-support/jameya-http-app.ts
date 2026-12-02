@@ -18,6 +18,8 @@ import { SubscriptionActivationService } from '../modules/platform/billing/subsc
 import { PlatformJwtStrategy } from '../modules/platform/platform-jwt.strategy';
 import { PlatformTenantsController } from '../modules/platform/platform-tenants.controller';
 import { PlatformTenantsService } from '../modules/platform/platform-tenants.service';
+import { AccessGuard } from '../modules/staff-access/access.guard';
+import { PRESET_ACCESS, toAccessColumns } from '../modules/staff-access/staff-access';
 import { StorageService } from '../modules/storage/storage.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { prepareTestDatabase } from './test-database';
@@ -60,6 +62,7 @@ export async function startJameyaHttpApp(): Promise<JameyaHttpApp> {
       PlatformJwtStrategy,
       { provide: APP_GUARD, useClass: JwtAuthGuard },
       { provide: APP_GUARD, useClass: RolesGuard },
+      { provide: APP_GUARD, useClass: AccessGuard },
     ],
   }).compile();
   const app = moduleRef.createNestApplication();
@@ -79,7 +82,16 @@ export async function startJameyaHttpApp(): Promise<JameyaHttpApp> {
 
   const signUser = async (tenantId: string, role: Role) => {
     const user = await prisma.user.create({
-      data: { tenantId, name: role, email: `${role}-${randomUUID()}@example.com`, passwordHash: 'x', role },
+      data: {
+        tenantId,
+        name: role,
+        email: `${role}-${randomUUID()}@example.com`,
+        passwordHash: 'x',
+        role,
+        ...(role === Role.STAFF && {
+          staffAccess: { create: { tenantId, ...toAccessColumns(PRESET_ACCESS.full), preset: 'full' } },
+        }),
+      },
     });
     return jwt.signAsync({ sub: user.id, tenantId, role, email: user.email, name: user.name });
   };

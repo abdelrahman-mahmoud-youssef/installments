@@ -6,6 +6,8 @@ import { PaymentMethodSummaryQueryDto } from './dto/payment-method-summary-query
 import { PaymentMethodTransactionQueryDto } from './dto/payment-method-transaction-query.dto';
 import { PaymentMethodTransactionsService } from './payment-method-transactions.service';
 import { WalletRoute } from './wallet-access/wallet-route.decorator';
+import { AccessLevel } from '@prisma/client';
+import { Access } from '../staff-access/access.decorator';
 
 @Controller('settings/payment-methods/:paymentMethodId/transactions')
 @WalletRoute()
@@ -13,6 +15,7 @@ export class PaymentMethodTransactionsController {
   constructor(private readonly paymentMethodTransactionsService: PaymentMethodTransactionsService) {}
 
   @Get()
+  @Access('wallets', AccessLevel.VIEW)
   findAll(
     @CurrentUser() user: AuthenticatedUser,
     @Param('paymentMethodId') paymentMethodId: string,
@@ -22,6 +25,7 @@ export class PaymentMethodTransactionsController {
   }
 
   @Get('summary')
+  @Access('wallets', AccessLevel.VIEW)
   getMonthlySummary(
     @CurrentUser() user: AuthenticatedUser,
     @Param('paymentMethodId') paymentMethodId: string,
@@ -32,6 +36,7 @@ export class PaymentMethodTransactionsController {
 
   @Post()
   @Audit('paymentMethodTransaction.create', 'PaymentMethodTransaction')
+  @Access('wallets', AccessLevel.ACT)
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Param('paymentMethodId') paymentMethodId: string,

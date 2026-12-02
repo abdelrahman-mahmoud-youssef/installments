@@ -1,10 +1,20 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, Role, WalletAccess } from '@prisma/client';
+import { AccessLevel, Prisma, Role, WalletAccess } from '@prisma/client';
 import { hashPassword } from '../../common/password';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { UpdateStaffWalletAccessDto } from './dto/update-staff-wallet-access.dto';
+import { UpdateStaffAccessDto } from './dto/update-staff-access.dto';
+import {
+  findAccessRuleViolations,
+  matchPreset,
+  NO_ACCESS,
+  PRESET_ACCESS,
+  StaffAccessProfile,
+  toAccessColumns,
+  toAccessProfile,
+} from '../staff-access/staff-access';
 
 export interface StaffMember {
   id: string;
@@ -14,10 +24,19 @@ export interface StaffMember {
   walletAccess: WalletAccess;
   paymentMethodIds: string[];
   createdAt: Date;
+  access: StaffAccessProfile;
+  preset: string | null;
+  lastAppVersion: string | null;
 }
 
 const EMAIL_TAKEN_ERROR = 'This email is already in use.';
 const UNKNOWN_WALLET_ERROR = 'One or more selected wallets no longer exist.';
+const ACCESS_RULES_ERROR = 'These access choices do not fit together.';
+
+const ACCESS_WITHOUT_PRESET: StaffAccessProfile = {
+  modules: { ...PRESET_ACCESS.full.modules, wallets: AccessLevel.HIDDEN },
+  actions: PRESET_ACCESS.full.actions,
+};
 
 const STAFF_SELECT = {
   id: true,
@@ -26,6 +45,8 @@ const STAFF_SELECT = {
   isActive: true,
   walletAccess: true,
   createdAt: true,
+  lastAppVersion: true,
+  staffAccess: true,
   walletGrants: { select: { paymentMethodId: true }, orderBy: { createdAt: 'asc' } },
 } as const satisfies Prisma.UserSelect;
 
@@ -40,6 +61,9 @@ function toStaffMember(user: StaffRecord): StaffMember {
     walletAccess: user.walletAccess,
     paymentMethodIds: user.walletGrants.map((grant) => grant.paymentMethodId),
     createdAt: user.createdAt,
+    access: user.staffAccess ? toAccessProfile(user.staffAccess) : NO_ACCESS,
+    preset: user.staffAccess?.preset ?? null,
+    lastAppVersion: user.lastAppVersion,
   };
 }
 
@@ -58,9 +82,18 @@ export class UsersService {
 
   async createStaff(tenantId: string, dto: CreateStaffDto): Promise<StaffMember> {
     const passwordHash = await hashPassword(dto.password);
+    const access = dto.preset ? PRESET_ACCESS[dto.preset] : ACCESS_WITHOUT_PRESET;
     try {
       const user = await this.prisma.user.create({
-        data: { tenantId, name: dto.name, email: dto.email, passwordHash, role: Role.STAFF },
+        data: {
+          tenantId,
+          name: dto.name,
+          email: dto.email,
+          passwordHash,
+          role: Role.STAFF,
+          walletAccess: access.modules.wallets === AccessLevel.HIDDEN ? WalletAccess.NONE : WalletAccess.ALL,
+          staffAccess: { create: { tenantId, ...toAccessColumns(access), preset: dto.preset ?? null } },
+        },
         select: STAFF_SELECT,
       });
       return toStaffMember(user);
@@ -94,6 +127,7 @@ export class UsersService {
     dto: UpdateStaffWalletAccessDto,
   ): Promise<StaffMember> {
     await this.findManagedStaff(tenantId, requestingUserId, id);
+    const synced = syncedWalletLevel(await this.findAccess(tenantId, id), dto.walletAccess);
     const paymentMethodIds = dto.walletAccess === WalletAccess.SELECTED ? dto.paymentMethodIds : [];
     const ownedWalletCount = await this.prisma.paymentMethod.count({
       where: { tenantId, id: { in: paymentMethodIds } },
@@ -107,9 +141,46 @@ export class UsersService {
       this.prisma.staffWalletGrant.createMany({
         data: paymentMethodIds.map((paymentMethodId) => ({ tenantId, userId: id, paymentMethodId })),
       }),
-      this.prisma.user.update({ where: { id }, data: { walletAccess: dto.walletAccess }, select: STAFF_SELECT }),
+      this.prisma.user.update({
+        where: { id },
+        data: {
+          walletAccess: dto.walletAccess,
+          staffAccess: { upsert: { create: { tenantId, ...synced }, update: synced } },
+        },
+        select: STAFF_SELECT,
+      }),
     ]);
     return toStaffMember(user);
+  }
+
+  async updateStaffAccess(
+    tenantId: string,
+    requestingUserId: string,
+    id: string,
+    dto: UpdateStaffAccessDto,
+  ): Promise<StaffMember> {
+    const target = await this.findManagedStaff(tenantId, requestingUserId, id);
+    const access: StaffAccessProfile = { modules: { ...dto.modules }, actions: { ...dto.actions } };
+    const violations = findAccessRuleViolations(access);
+    if (violations.length > 0) {
+      throw new BadRequestException({ statusCode: 400, error: 'Bad Request', message: ACCESS_RULES_ERROR, violations });
+    }
+    const columns = { ...toAccessColumns(access), preset: matchPreset(access) };
+    const opensWallets = access.modules.wallets !== AccessLevel.HIDDEN && target.walletAccess === WalletAccess.NONE;
+    const user = await this.prisma.user.update({
+      where: { id },
+      data: {
+        ...(opensWallets && { walletAccess: WalletAccess.ALL }),
+        staffAccess: { upsert: { create: { tenantId, ...columns }, update: columns } },
+      },
+      select: STAFF_SELECT,
+    });
+    return toStaffMember(user);
+  }
+
+  private async findAccess(tenantId: string, userId: string): Promise<StaffAccessProfile> {
+    const row = await this.prisma.staffAccess.findFirst({ where: { tenantId, userId } });
+    return row ? toAccessProfile(row) : ACCESS_WITHOUT_PRESET;
   }
 
   private async findManagedStaff(tenantId: string, requestingUserId: string, id: string) {
@@ -126,4 +197,18 @@ export class UsersService {
     }
     return target;
   }
+}
+
+function syncedWalletLevel(current: StaffAccessProfile, walletAccess: WalletAccess) {
+  const wallets =
+    walletAccess === WalletAccess.NONE
+      ? AccessLevel.HIDDEN
+      : current.modules.wallets === AccessLevel.HIDDEN
+        ? AccessLevel.ACT
+        : current.modules.wallets;
+  const access: StaffAccessProfile = {
+    modules: { ...current.modules, wallets },
+    actions: { ...current.actions, adjustWalletBalance: wallets === AccessLevel.ACT && current.actions.adjustWalletBalance },
+  };
+  return { ...toAccessColumns(access), preset: matchPreset(access) };
 }

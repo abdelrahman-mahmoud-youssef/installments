@@ -1,5 +1,6 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { Role, WalletAccess } from '@prisma/client';
+import { StaffAccessProfile } from '../../modules/staff-access/staff-access';
 
 export interface AuthenticatedUser {
   userId: string;
@@ -10,6 +11,7 @@ export interface AuthenticatedUser {
   walletAccess: WalletAccess;
   subscriptionExpiresOn: Date;
   jameyaEnabled: boolean;
+  access: StaffAccessProfile;
 }
 
 export const CurrentUser = createParamDecorator(

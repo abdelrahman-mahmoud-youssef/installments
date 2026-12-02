@@ -3,8 +3,10 @@ import { AllowWithoutSubscription } from '../../common/decorators/allow-without-
 import { AuthenticatedUser, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CreateSupportMessageDto } from './dto/create-support-message.dto';
 import { SupportService } from './support.service';
+import { AnyStaff } from '../staff-access/access.decorator';
 
 @AllowWithoutSubscription()
+@AnyStaff()
 @Controller('support')
 export class SupportController {
   constructor(private readonly supportService: SupportService) {}
