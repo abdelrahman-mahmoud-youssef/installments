@@ -2,7 +2,7 @@
   "expo": {
     "name": "Qistak",
     "slug": "qistak",
-    "version": "1.3.2",
+    "version": "1.3.3",
     "scheme": "qistak",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",

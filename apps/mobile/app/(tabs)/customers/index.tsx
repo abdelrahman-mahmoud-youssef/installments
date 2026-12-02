@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { CustomerListItem } from '@/api/customers';
 import { CustomerCard } from '@/components/customers/customer-card';
-import { CustomerFormSheet } from '@/components/customers/customer-form-sheet';
+import { customerDeleteErrorKey } from '@/components/customers/customer-delete-error';
+import { CustomerFormSheet, ExistingCustomer } from '@/components/customers/customer-form-sheet';
 import { Button } from '@/components/ui/button';
 import { ConfirmSheet } from '@/components/ui/confirm-sheet';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -52,12 +53,17 @@ export default function CustomersScreen() {
     try {
       await deleteCustomer.mutateAsync(pendingDelete.id);
       showToast(t('customerActions.deletedToast'));
-    } catch {
-      showToast(t('common.genericError'), 'error');
+    } catch (error) {
+      showToast(t(customerDeleteErrorKey(error)), 'error');
     } finally {
       setPendingDelete(null);
     }
   };
+  const openCustomer = (customer: ExistingCustomer) => {
+    setIsFormOpen(false);
+    router.push(`/customer/${customer.id}`);
+  };
+
   const { data, isPending, error, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } =
     query;
 
@@ -151,10 +157,10 @@ export default function CustomersScreen() {
         onClose={() => setIsFormOpen(false)}
         onSubmit={async (input) => {
           const customer = await createCustomer.mutateAsync(input);
-          setIsFormOpen(false);
           showToast(t('customerForm.created'));
-          router.push(`/customer/${customer.id}`);
+          openCustomer(customer);
         }}
+        onUseExisting={openCustomer}
       />
       <ConfirmSheet
         visible={pendingDelete !== null}

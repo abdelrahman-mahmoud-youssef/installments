@@ -25,7 +25,7 @@ export default function ContractsScreen() {
   const { colors } = useTheme();
   const { isAdmin } = useAuth();
   const router = useRouter();
-  const [filter, setFilter] = useState<ContractFilter>('all');
+  const [filter, setFilter] = useState<ContractFilter>('ACTIVE');
   const [tag, setTag] = useState<string | null>(null);
   const [isTagFilterOpen, setIsTagFilterOpen] = useState(false);
   const tagsQuery = useContractTags(isAdmin);

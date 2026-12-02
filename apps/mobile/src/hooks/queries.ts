@@ -68,11 +68,14 @@ import {
 } from '@/api/contracts';
 import {
   createCustomer,
+  CustomerDuplicateParams,
   CustomerListParams,
   deleteCustomer,
+  findCustomerDuplicates,
   getCustomer,
   listCustomerNotifications,
   listCustomers,
+  restoreCustomer,
   SaveCustomerInput,
   updateCustomer,
 } from '@/api/customers';
@@ -279,6 +282,24 @@ export function useDeleteCustomer() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.customersRoot });
       void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
     },
+  });
+}
+
+export function useRestoreCustomer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (customerId: string) => restoreCustomer(customerId),
+    onSuccess: (_customer, customerId) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.customersRoot });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.customer(customerId) });
+    },
+  });
+}
+
+export function useFindCustomerDuplicates() {
+  return useMutation({
+    mutationFn: (params: CustomerDuplicateParams) => findCustomerDuplicates(params),
   });
 }
 

@@ -2,6 +2,7 @@ import { apiClient, buildQuery, PaginatedResult } from './client';
 import { ContractStatus } from './contracts';
 
 export type CustomerStatus = 'ACTIVE' | 'DELETED';
+export const CUSTOMER_IN_USE_ERROR_CODE = 'CUSTOMER_IN_USE';
 export type NotificationType = 'REMINDER' | 'BROADCAST';
 export type NotificationChannel = 'TELEGRAM' | 'WHATSAPP';
 
@@ -42,6 +43,18 @@ export type CustomerListParams = {
   delayedOnly?: boolean;
   page?: number;
   limit?: number;
+};
+
+export interface CustomerDuplicate {
+  id: string;
+  name: string;
+  phone: string;
+  status: CustomerStatus;
+}
+
+export type CustomerDuplicateParams = {
+  name: string;
+  phone: string;
 };
 
 export interface SaveCustomerInput {
@@ -87,6 +100,14 @@ export function updateCustomer(id: string, input: SaveCustomerInput): Promise<Cu
 
 export function deleteCustomer(id: string): Promise<void> {
   return apiClient.delete(`customers/${id}`);
+}
+
+export function findCustomerDuplicates(params: CustomerDuplicateParams): Promise<CustomerDuplicate[]> {
+  return apiClient.get(`customers/duplicates${buildQuery(params)}`);
+}
+
+export function restoreCustomer(id: string): Promise<Customer> {
+  return apiClient.patch(`customers/${id}/restore`);
 }
 
 export function listCustomerNotifications(

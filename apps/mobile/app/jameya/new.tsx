@@ -5,7 +5,7 @@ import { ApiError } from '@/api/client';
 import { CreateJameyaInput, JameyaPreview } from '@/api/jameyas';
 import { useAuth } from '@/auth/auth-context';
 import { CustomerPickerSheet } from '@/components/contracts/contract-form/customer-picker-sheet';
-import { CustomerFormSheet } from '@/components/customers/customer-form-sheet';
+import { CustomerFormSheet, ExistingCustomer } from '@/components/customers/customer-form-sheet';
 import { JameyaDetailsStep } from '@/components/jameyas/jameya-form/jameya-details-step';
 import { JameyaMembersStep } from '@/components/jameyas/jameya-form/jameya-members-step';
 import { JameyaOrderStep } from '@/components/jameyas/jameya-form/jameya-order-step';
@@ -66,6 +66,17 @@ export default function NewJameyaScreen() {
   const errorFor = (field: JameyaFormField): string | undefined => {
     const code = form.errorCodes[field];
     return code ? t(`jameyas.validation.${code}`) : undefined;
+  };
+
+  const addCustomerAsMember = (customer: ExistingCustomer) => {
+    const member = { id: customer.id, name: customer.name, phone: customer.phone };
+    if (partnerTurnIndex === null) {
+      form.addTurn(member);
+    } else {
+      form.addPartner(partnerTurnIndex, member);
+    }
+    setOpenSheet(null);
+    setPartnerTurnIndex(null);
   };
 
   const showStep = (next: FormStep) => {
@@ -233,17 +244,10 @@ export default function NewJameyaScreen() {
           setPartnerTurnIndex(null);
         }}
         onSubmit={async (input) => {
-          const customer = await createCustomer.mutateAsync(input);
-          const member = { id: customer.id, name: customer.name, phone: customer.phone };
-          if (partnerTurnIndex === null) {
-            form.addTurn(member);
-          } else {
-            form.addPartner(partnerTurnIndex, member);
-          }
-          setOpenSheet(null);
-          setPartnerTurnIndex(null);
+          addCustomerAsMember(await createCustomer.mutateAsync(input));
           showToast(t('customerForm.created'));
         }}
+        onUseExisting={addCustomerAsMember}
       />
     </View>
   );

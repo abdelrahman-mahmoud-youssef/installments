@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { ApiError } from '@/api/client';
-import { Customer, SaveCustomerInput } from '@/api/customers';
+import { Customer, CustomerDuplicate, SaveCustomerInput } from '@/api/customers';
 import { AppText } from '@/components/ui/app-text';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { ImageSlot } from '@/components/ui/image-slot';
 import { TextField } from '@/components/ui/text-field';
+import { useRestoreCustomer } from '@/hooks/queries';
 import { useI18n } from '@/i18n/i18n-context';
 import { PickedImage } from '@/lib/image-picker';
 import { spacing } from '@/theme/tokens';
+import { CustomerDuplicatesNotice } from './customer-duplicates-notice';
+import { useCustomerDuplicateCheck } from './use-customer-duplicate-check';
+
+export type ExistingCustomer = Pick<Customer, 'id' | 'name' | 'phone'>;
 
 interface CustomerFormSheetProps {
   visible: boolean;
@@ -17,6 +22,7 @@ interface CustomerFormSheetProps {
   saving: boolean;
   onClose: () => void;
   onSubmit: (input: SaveCustomerInput) => Promise<void>;
+  onUseExisting?: (customer: ExistingCustomer) => void;
 }
 
 interface PickedImages {
@@ -27,7 +33,14 @@ interface PickedImages {
 
 const NO_PICKED_IMAGES: PickedImages = { photo: null, idImageFront: null, idImageBack: null };
 
-export function CustomerFormSheet({ visible, customer, saving, onClose, onSubmit }: CustomerFormSheetProps) {
+export function CustomerFormSheet({
+  visible,
+  customer,
+  saving,
+  onClose,
+  onSubmit,
+  onUseExisting,
+}: CustomerFormSheetProps) {
   const { t } = useI18n();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -35,6 +48,12 @@ export function CustomerFormSheet({ visible, customer, saving, onClose, onSubmit
   const [notes, setNotes] = useState('');
   const [images, setImages] = useState<PickedImages>(NO_PICKED_IMAGES);
   const [errors, setErrors] = useState<{ name?: string; phone?: string; api?: string }>({});
+  const duplicateCheck = useCustomerDuplicateCheck({ name: name.trim(), phone: phone.trim() });
+  const restoreCustomer = useRestoreCustomer();
+  const restoringId = restoreCustomer.isPending ? (restoreCustomer.variables ?? null) : null;
+  const isBusy = saving || duplicateCheck.isChecking || restoreCustomer.isPending;
+  const isCreating = customer === null;
+  const hasDuplicates = duplicateCheck.matches.length > 0;
 
   useEffect(() => {
     if (!visible) {
@@ -46,6 +65,7 @@ export function CustomerFormSheet({ visible, customer, saving, onClose, onSubmit
     setNotes(customer?.notes ?? '');
     setImages(NO_PICKED_IMAGES);
     setErrors({});
+    duplicateCheck.reset();
   }, [visible, customer]);
 
   const pickImage = (key: keyof PickedImages) => (image: PickedImage) =>
@@ -58,6 +78,9 @@ export function CustomerFormSheet({ visible, customer, saving, onClose, onSubmit
     };
     setErrors(nextErrors);
     if (nextErrors.name || nextErrors.phone) {
+      return;
+    }
+    if (isCreating && (await duplicateCheck.findUnconfirmedDuplicates()).length > 0) {
       return;
     }
     try {
@@ -75,10 +98,25 @@ export function CustomerFormSheet({ visible, customer, saving, onClose, onSubmit
     }
   };
 
+  const chooseExisting = async (match: CustomerDuplicate) => {
+    if (!onUseExisting) {
+      return;
+    }
+    if (match.status === 'ACTIVE') {
+      onUseExisting(match);
+      return;
+    }
+    try {
+      onUseExisting(await restoreCustomer.mutateAsync(match.id));
+    } catch (error) {
+      setErrors({ api: error instanceof ApiError ? error.message : t('common.genericError') });
+    }
+  };
+
   return (
     <BottomSheet
       visible={visible}
-      onClose={saving ? () => undefined : onClose}
+      onClose={isBusy ? () => undefined : onClose}
       title={customer ? t('customerForm.editTitle') : t('customerForm.newTitle')}
     >
       <View style={{ gap: spacing.lg }}>
@@ -118,7 +156,20 @@ export function CustomerFormSheet({ visible, customer, saving, onClose, onSubmit
             {errors.api}
           </AppText>
         ) : null}
-        <Button title={t('common.save')} onPress={() => void submit()} loading={saving} />
+        {hasDuplicates ? (
+          <CustomerDuplicatesNotice
+            matches={duplicateCheck.matches}
+            restoringId={restoringId}
+            disabled={isBusy}
+            onChoose={onUseExisting ? (match) => void chooseExisting(match) : undefined}
+          />
+        ) : null}
+        <Button
+          title={hasDuplicates ? t('customerForm.saveAsNew') : t('common.save')}
+          onPress={() => void submit()}
+          loading={saving || duplicateCheck.isChecking}
+          disabled={restoreCustomer.isPending}
+        />
       </View>
     </BottomSheet>
   );

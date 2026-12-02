@@ -2,8 +2,10 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { ApiError } from '@/api/client';
 import { CustomerDetail } from '@/api/customers';
 import { CustomerContractsSection } from '@/components/customers/customer-contracts-section';
+import { customerDeleteErrorKey } from '@/components/customers/customer-delete-error';
 import { CustomerJameyasSection } from '@/components/jameyas/customer-jameyas-section';
 import { CustomerFormSheet } from '@/components/customers/customer-form-sheet';
 import { NotificationHistorySheet } from '@/components/customers/notification-history-sheet';
@@ -25,7 +27,7 @@ import { QuickAction } from '@/components/ui/quick-action';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonCardList } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast-context';
-import { useCustomer, useDeleteCustomer, useUpdateCustomer } from '@/hooks/queries';
+import { useCustomer, useDeleteCustomer, useRestoreCustomer, useUpdateCustomer } from '@/hooks/queries';
 import { useI18n } from '@/i18n/i18n-context';
 import { formatDate, isolateLtr } from '@/lib/format';
 import { whatsappChatUrl } from '@/lib/phone';
@@ -47,6 +49,7 @@ export default function CustomerDetailScreen() {
   const { data, dataUpdatedAt, isPending, isError, error, refetch, isRefetching } = useCustomer(id);
   const updateCustomer = useUpdateCustomer(id);
   const deleteCustomer = useDeleteCustomer();
+  const restoreCustomer = useRestoreCustomer();
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
   const closeSheet = () => setOpenSheet(null);
 
@@ -62,8 +65,17 @@ export default function CustomerDetailScreen() {
     try {
       await deleteCustomer.mutateAsync(id);
       showToast(t('customerActions.deletedToast'));
-    } catch {
-      showToast(t('common.genericError'), 'error');
+    } catch (error) {
+      showToast(t(customerDeleteErrorKey(error)), 'error');
+    }
+  };
+
+  const reactivateCustomer = async () => {
+    try {
+      await restoreCustomer.mutateAsync(id);
+      showToast(t('customerActions.restoredToast'));
+    } catch (error) {
+      showToast(error instanceof ApiError ? error.message : t('common.genericError'), 'error');
     }
   };
 
@@ -103,6 +115,25 @@ export default function CustomerDetailScreen() {
         ) : data ? (
           <>
             <DataFreshness updatedAt={dataUpdatedAt} hasRefreshFailed={isError} />
+            {!isActive ? (
+              <Card style={{ backgroundColor: colors.warningMuted, borderColor: colors.warningMuted }}>
+                <View style={{ gap: spacing.md }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                    <Ionicons name="trash-outline" size={22} color={colors.warning} />
+                    <AppText variant="bodyStrong" tone="warning" style={{ flex: 1 }}>
+                      {t('customerActions.deletedNotice')}
+                    </AppText>
+                  </View>
+                  <Button
+                    variant="secondary"
+                    icon="arrow-undo-outline"
+                    title={t('customerActions.restore')}
+                    onPress={() => void reactivateCustomer()}
+                    loading={restoreCustomer.isPending}
+                  />
+                </View>
+              </Card>
+            ) : null}
             <Card>
               <View style={{ alignItems: 'center', gap: spacing.lg }}>
                 <Avatar name={data.name} photoUrl={data.photoUrl} size={HERO_AVATAR_SIZE} />

@@ -65,6 +65,11 @@ export default function NewContractScreen() {
   const createCustomer = useCreateCustomer();
   const tagsQuery = useContractTags(isAdmin);
 
+  const selectCustomer = (customer: SelectedCustomer) => {
+    setField('customer', { id: customer.id, name: customer.name, phone: customer.phone });
+    setOpenSheet(null);
+  };
+
   const errorFor = (field: ContractFormField): string | undefined => {
     const code: ContractFormErrorCode | undefined = errorCodes[field];
     return code ? t(`contractForm.errors.${code}`) : undefined;
@@ -162,10 +167,7 @@ export default function NewContractScreen() {
         visible={openSheet === 'picker'}
         selectedIds={values.customer ? [values.customer.id] : []}
         onClose={() => setOpenSheet(null)}
-        onSelect={(customer) => {
-          setField('customer', { id: customer.id, name: customer.name, phone: customer.phone });
-          setOpenSheet(null);
-        }}
+        onSelect={selectCustomer}
         onCreateNew={() => setOpenSheet('newCustomer')}
       />
       <CustomerFormSheet
@@ -174,11 +176,10 @@ export default function NewContractScreen() {
         saving={createCustomer.isPending}
         onClose={() => setOpenSheet(null)}
         onSubmit={async (input) => {
-          const customer = await createCustomer.mutateAsync(input);
-          setField('customer', { id: customer.id, name: customer.name, phone: customer.phone });
-          setOpenSheet(null);
+          selectCustomer(await createCustomer.mutateAsync(input));
           showToast(t('customerForm.created'));
         }}
+        onUseExisting={selectCustomer}
       />
     </View>
   );
