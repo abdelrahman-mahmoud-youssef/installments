@@ -22,6 +22,13 @@ export interface PlatformTenant {
 
 export type SubscriptionPricing = 'STANDARD' | 'REFERRAL';
 
+const MONTHLY_PRICE_BY_PRICING: Record<SubscriptionPricing, number> = {
+  STANDARD: 20_000,
+  REFERRAL: 15_000,
+};
+
+const ACTIVATED_MONTHS = 1;
+
 export interface PlatformTenantSubscription {
   id: string;
   periodStart: string;
@@ -78,7 +85,12 @@ export function listPlatformTenants(query: PlatformTenantQuery): Promise<Paginat
 }
 
 export function activatePlatformTenant(tenantId: string, pricing: SubscriptionPricing): Promise<PlatformTenant> {
-  return platformApiClient.post(`tenants/${tenantId}/activate`, { pricing });
+  return platformApiClient.post(`tenants/${tenantId}/activate`, {
+    source: 'MANUAL',
+    months: ACTIVATED_MONTHS,
+    amount: MONTHLY_PRICE_BY_PRICING[pricing],
+    paymentMethod: 'INSTAPAY',
+  });
 }
 
 export function deactivatePlatformTenant(tenantId: string): Promise<PlatformTenant> {

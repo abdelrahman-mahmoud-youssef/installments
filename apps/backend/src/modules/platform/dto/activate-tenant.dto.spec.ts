@@ -17,6 +17,12 @@ describe('ActivateTenantDto', () => {
     expect(await invalidFields({ source: 'OFFER', paymentMethod: 'INSTAPAY' })).toEqual(['offerId']);
   });
 
+  it('accepts the one-month activation the platform page sends at the standard and invite prices', async () => {
+    for (const amount of [20_000, 15_000]) {
+      expect(await invalidFields({ source: 'MANUAL', months: 1, amount, paymentMethod: 'INSTAPAY' })).toEqual([]);
+    }
+  });
+
   it('requires months and amount for a manual activation', async () => {
     expect(await invalidFields({ source: 'MANUAL', paymentMethod: 'FREE' })).toEqual(['amount', 'months']);
     expect(await invalidFields({ source: 'MANUAL', months: 2, amount: 0, paymentMethod: 'FREE' })).toEqual([]);
