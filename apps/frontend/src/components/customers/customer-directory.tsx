@@ -71,7 +71,7 @@ const DIRECTORY_CONFIG = {
   },
 } as const satisfies Record<CustomerKind, { tracksOverdue: boolean; copyKeys: Record<string, string> }>;
 
-export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
+export function CustomerDirectory({ kind, tabs }: { kind: CustomerKind; tabs?: React.ReactNode }) {
   const t = useTranslations();
   const tCustomers = useTranslations('customers');
   const tCommon = useTranslations('common');
@@ -201,6 +201,8 @@ export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
           }
         />
       </FadeIn>
+
+      {tabs && <FadeIn delay={0.05}>{tabs}</FadeIn>}
 
       <FadeIn delay={0.05} className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

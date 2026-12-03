@@ -14,6 +14,7 @@ import { SearchInput } from '@/components/shared/search-input';
 import { Section } from '@/components/shared/section';
 import { TableSkeleton } from '@/components/shared/skeletons';
 import { StatusBadge } from '@/components/shared/status-badge';
+import { JameyasTabs } from '@/components/jameyas/jameyas-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -101,6 +102,10 @@ export default function JameyasPage() {
             )
           }
         />
+      </FadeIn>
+
+      <FadeIn delay={0.05}>
+        <JameyasTabs />
       </FadeIn>
 
       <FadeIn delay={0.05} className="space-y-4">

@@ -1356,6 +1356,8 @@
     "title": "Jameyas",
     "subtitle": "Track who paid, who is late, and whose turn it is to receive.",
     "newJameya": "New jameya",
+    "jameyasTab": "Jameyas",
+    "membersTab": "Members",
     "members": {
       "title": "Jameya members",
       "subtitle": "People who take part in your jameyas, kept apart from contract customers.",

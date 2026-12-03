@@ -8,7 +8,7 @@ import {
   Settings,
   History,
   UserCog,
-  UsersRound,
+ 
   ReceiptText,
   Sparkles,
   Wallet,
@@ -32,7 +32,6 @@ export const navigationItems = [
   { labelKey: 'customers', href: routes.customers, icon: Users, audience: 'customers' },
   { labelKey: 'contracts', href: routes.contracts, icon: FileText, audience: 'contracts' },
   { labelKey: 'jameyas', href: routes.jameyas, icon: HandCoins, audience: 'jameyas' },
-  { labelKey: 'jameyaMembers', href: routes.jameyaMembers, icon: UsersRound, audience: 'jameyas' },
   { labelKey: 'paymentClaims', href: routes.paymentClaims, icon: ReceiptText, audience: 'paymentClaims' },
   { labelKey: 'reports', href: routes.reports, icon: BarChart3, audience: 'reports' },
   { labelKey: 'announcements', href: routes.announcements, icon: Megaphone, audience: 'adsAndOffers' },
