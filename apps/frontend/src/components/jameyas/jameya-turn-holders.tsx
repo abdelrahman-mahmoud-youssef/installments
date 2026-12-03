@@ -3,7 +3,7 @@
 import { HandCoins } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { useJameyaAccess } from '@/hooks/use-jameya-access';
+import { useAccess } from '@/hooks/use-access';
 import { JameyaCycle, JameyaDetail } from '@/lib/api/jameyas';
 import { formatMoney } from '@/lib/format';
 import { canHandOverTurn, memberNameOf } from '@/lib/jameya-turns';
@@ -19,9 +19,10 @@ export function JameyaTurnHolders({
 }) {
   const t = useTranslations('jameyas.detail');
   const locale = useLocale();
-  const { canManageJameyas } = useJameyaAccess();
+  const { can } = useAccess();
+  const canHandOverPayouts = can('handOverJameyaPayout');
   const money = (minorUnits: number) => formatMoney(minorUnits, locale, { hideWholeDecimals: true });
-  const canHandOver = Boolean(onHandOver) && canManageJameyas && canHandOverTurn(jameya, cycle);
+  const canHandOver = Boolean(onHandOver) && canHandOverPayouts && canHandOverTurn(jameya, cycle);
 
   return (
     <ul className="divide-y divide-border rounded-lg border border-border bg-background">

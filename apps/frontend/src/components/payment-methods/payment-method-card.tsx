@@ -9,8 +9,8 @@ import { PaymentMethodIcon } from '@/components/shared/payment-method-icon';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import { useAccess } from '@/hooks/use-access';
 import { useDeletePaymentMethod, useUpdatePaymentMethod } from '@/hooks/use-payment-methods';
-import { useWalletAccess } from '@/hooks/use-wallet-access';
 import { Link } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api/client';
 import { PaymentMethod } from '@/lib/api/payment-methods';
@@ -21,7 +21,7 @@ export function PaymentMethodCard({ method }: { method: PaymentMethod }) {
   const t = useTranslations('paymentMethods');
   const updatePaymentMethod = useUpdatePaymentMethod();
   const deletePaymentMethod = useDeletePaymentMethod();
-  const { canManageWallets } = useWalletAccess();
+  const { isAdmin } = useAccess();
 
   async function handleToggleActive(next: boolean) {
     try {
@@ -54,7 +54,7 @@ export function PaymentMethodCard({ method }: { method: PaymentMethod }) {
             </CardDescription>
           </div>
         </div>
-        {canManageWallets && (
+        {isAdmin && (
           <CardAction>
             <Switch
               checked={method.isActive}
@@ -88,7 +88,7 @@ export function PaymentMethodCard({ method }: { method: PaymentMethod }) {
           {t('viewDetails')}
           <ChevronRight className="size-3.5 rtl:rotate-180" />
         </Button>
-        {canManageWallets && (
+        {isAdmin && (
           <div className="flex items-center gap-1">
             <PaymentMethodFormDialog
               method={method}

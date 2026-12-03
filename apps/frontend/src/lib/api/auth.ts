@@ -1,3 +1,4 @@
+import type { AccessProfile } from '@/lib/access';
 import { SubscriptionStatus, WalletAccess } from '@/lib/enums';
 import { apiClient, ApiError, ApiErrorBody, postJson } from './client';
 
@@ -40,6 +41,7 @@ export interface CurrentUser {
   tenantId: string;
   role: Role;
   walletAccess: WalletAccess;
+  access: AccessProfile;
   twoFactorEnabled: boolean;
   tenant: CurrentUserTenant;
   subscription: CurrentUserSubscription;

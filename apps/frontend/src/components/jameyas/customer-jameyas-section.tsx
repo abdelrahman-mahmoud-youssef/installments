@@ -9,15 +9,15 @@ import { Section } from '@/components/shared/section';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useJameyaAccess } from '@/hooks/use-jameya-access';
+import { useAccess } from '@/hooks/use-access';
 import { useJameyas } from '@/hooks/use-jameyas';
 import { Link } from '@/i18n/navigation';
 import { JameyaListItem } from '@/lib/api/jameyas';
 import { routes } from '@/lib/routes';
 
 export function CustomerJameyasSection({ customerId }: { customerId: string }) {
-  const { isJameyaEnabled } = useJameyaAccess();
-  if (!isJameyaEnabled) {
+  const { canView } = useAccess();
+  if (!canView('jameyas')) {
     return null;
   }
   return <CustomerJameyasTable customerId={customerId} />;

@@ -25,16 +25,15 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { useAccess } from '@/hooks/use-access';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { useLogout } from '@/hooks/use-logout';
 import { usePaymentClaims } from '@/hooks/use-payment-claims';
 import { useSupportMessages } from '@/hooks/use-support';
-import { useJameyaAccess } from '@/hooks/use-jameya-access';
-import { useWalletAccess } from '@/hooks/use-wallet-access';
 import { Link, usePathname } from '@/i18n/navigation';
 import { AdminArabicFontProvider } from '@/lib/admin-arabic-font';
 import { AdminFontSizeProvider } from '@/lib/admin-font-size';
-import { NavigationAudience, navigationItems } from '@/lib/navigation';
+import { isNavigationItemVisible, navigationItems } from '@/lib/navigation';
 import { getShopUrl } from '@/lib/root-domain';
 import { routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -52,22 +51,14 @@ function findActiveHref(hrefs: readonly string[], pathname: string): string | un
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
-  const { data: currentUser } = useCurrentUser();
+  const access = useAccess();
   const { data: pendingClaims } = usePaymentClaims(
     { status: 'PENDING', page: 1, limit: 1 },
-    { refetchInterval: PENDING_CLAIMS_POLL_INTERVAL_MS },
+    { refetchInterval: PENDING_CLAIMS_POLL_INTERVAL_MS, enabled: access.canView('paymentClaims') },
   );
   const { data: supportMessages } = useSupportMessages({ refetchInterval: PENDING_CLAIMS_POLL_INTERVAL_MS });
   const unseenReplyCount = (supportMessages ?? []).filter((message) => message.adminReply && !message.seenAt).length;
-  const { canViewWallets } = useWalletAccess();
-  const { isJameyaEnabled } = useJameyaAccess();
-  const isVisibleToAudience: Record<NavigationAudience, boolean> = {
-    everyone: true,
-    admins: currentUser?.role === 'ADMIN',
-    walletViewers: canViewWallets,
-    jameyaUsers: isJameyaEnabled,
-  };
-  const visibleItems = navigationItems.filter((item) => isVisibleToAudience[item.audience]);
+  const visibleItems = navigationItems.filter((item) => isNavigationItemVisible(item, access));
   const activeHref = findActiveHref(
     visibleItems.map((item) => item.href),
     pathname,

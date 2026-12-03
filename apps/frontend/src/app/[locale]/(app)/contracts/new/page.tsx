@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useRouter } from '@/i18n/navigation';
+import { useAccess } from '@/hooks/use-access';
 import { useContractTags, useCreateContract } from '@/hooks/use-contracts';
 import { useCreateCustomer, useCustomers } from '@/hooks/use-customers';
 import { ApiError } from '@/lib/api/client';
@@ -114,7 +115,8 @@ export default function NewContractPage() {
   const preselectedCustomerId = searchParams.get('customerId') ?? '';
 
   const { data: customers, isLoading: isLoadingCustomers } = useCustomers({ kind: 'CONTRACT', limit: 100 });
-  const { data: existingTags } = useContractTags();
+  const { isAdmin, canAct } = useAccess();
+  const { data: existingTags } = useContractTags({ enabled: isAdmin });
   const createContract = useCreateContract();
   const createCustomer = useCreateCustomer();
   const [imageName, setImageName] = useState<string | null>(null);
@@ -197,20 +199,22 @@ export default function NewContractPage() {
                       <FormItem>
                         <div className="flex items-center justify-between gap-2">
                           <FormLabel>{t('customer')}</FormLabel>
-                          <CustomerFormDialog
-                            kind="CONTRACT"
-                            trigger={
-                              <Button type="button" variant="ghost" size="sm" className="h-auto p-0 text-primary">
-                                <UserPlus className="size-3.5" />
-                                {tCustomers('newCustomer')}
-                              </Button>
-                            }
-                            onSubmit={async (input) => {
-                              const customer = await createCustomer.mutateAsync(input);
-                              field.onChange(customer.id);
-                            }}
-                            onUseExisting={(customer) => field.onChange(customer.id)}
-                          />
+                          {canAct('customers') && (
+                            <CustomerFormDialog
+                              kind="CONTRACT"
+                              trigger={
+                                <Button type="button" variant="ghost" size="sm" className="h-auto p-0 text-primary">
+                                  <UserPlus className="size-3.5" />
+                                  {tCustomers('newCustomer')}
+                                </Button>
+                              }
+                              onSubmit={async (input) => {
+                                const customer = await createCustomer.mutateAsync(input);
+                                field.onChange(customer.id);
+                              }}
+                              onUseExisting={(customer) => field.onChange(customer.id)}
+                            />
+                          )}
                         </div>
                         <Select value={field.value} onValueChange={field.onChange} items={customerItems}>
                           <FormControl>

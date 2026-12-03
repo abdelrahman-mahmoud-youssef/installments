@@ -1,31 +1,26 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useJameyaAccess } from '@/hooks/use-jameya-access';
+import { ModuleAccessGate } from '@/components/access/module-access-gate';
+import { PageSkeleton } from '@/components/shared/page-skeleton';
+import { useAccess } from '@/hooks/use-access';
 import { useRouter } from '@/i18n/navigation';
 import { routes } from '@/lib/routes';
 
 export default function JameyasLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { isLoading, isJameyaEnabled } = useJameyaAccess();
-  const isDenied = !isLoading && !isJameyaEnabled;
+  const { isLoading, isJameyaEnabled } = useAccess();
+  const isShopWithoutJameyas = !isLoading && !isJameyaEnabled;
 
   useEffect(() => {
-    if (isDenied) {
+    if (isShopWithoutJameyas) {
       router.replace(routes.dashboard);
     }
-  }, [isDenied, router]);
+  }, [isShopWithoutJameyas, router]);
 
   if (!isJameyaEnabled) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-12 w-64" />
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    );
+    return <PageSkeleton />;
   }
 
-  return children;
+  return <ModuleAccessGate module="jameyas">{children}</ModuleAccessGate>;
 }

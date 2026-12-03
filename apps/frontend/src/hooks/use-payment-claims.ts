@@ -11,7 +11,7 @@ export const paymentClaimKeys = {
   list: (params: PaymentClaimQueryParams) => [...paymentClaimKeys.all, 'list', params] as const,
 };
 
-export function usePaymentClaims(params: PaymentClaimQueryParams, options?: { refetchInterval?: number }) {
+export function usePaymentClaims(params: PaymentClaimQueryParams, options?: { refetchInterval?: number; enabled?: boolean }) {
   return useQuery({
     queryKey: paymentClaimKeys.list(params),
     queryFn: () => listPaymentClaims(params),

@@ -32,6 +32,7 @@ import { EntityAvatar } from '@/components/shared/entity-avatar';
 import { ImagePreviewDialog } from '@/components/shared/image-preview-dialog';
 import { Money } from '@/components/shared/money';
 import { FadeIn } from '@/components/shared/motion';
+import { NoAccessState } from '@/components/shared/no-access-state';
 import { Section } from '@/components/shared/section';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { Button } from '@/components/ui/button';
@@ -43,7 +44,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/navigation';
+import { isAccessDeniedError } from '@/lib/api/client';
 import type { CustomerContractSummary } from '@/lib/api/customers';
+import { useAccess } from '@/hooks/use-access';
 import { useBranding } from '@/hooks/use-branding';
 import { useCustomer, useUpdateCustomer } from '@/hooks/use-customers';
 import { useCreateShareLink } from '@/hooks/use-share-links';
@@ -56,7 +59,8 @@ export default function CustomerDetailPage() {
   const t = useTranslations('customers.detail');
   const tNav = useTranslations('nav');
   const { id } = useParams<{ id: string }>();
-  const { data: customer, isLoading, isError } = useCustomer(id);
+  const { data: customer, isLoading, isError, error } = useCustomer(id);
+  const { canView, canAct, canActOnCustomerKind } = useAccess();
   const { data: branding } = useBranding();
   const updateCustomer = useUpdateCustomer(id);
   const createShareLink = useCreateShareLink();
@@ -72,6 +76,10 @@ export default function CustomerDetailPage() {
         <Skeleton className="h-64 rounded-xl" />
       </div>
     );
+  }
+
+  if (isAccessDeniedError(error)) {
+    return <NoAccessState />;
   }
 
   if (isError || !customer) {
@@ -132,7 +140,8 @@ export default function CustomerDetailPage() {
 
   const isDeleted = customer.status === 'DELETED';
   const isJameyaMember = customer.kind === 'JAMEYA';
-  const canCreateContract = !isDeleted && !isJameyaMember;
+  const canCreateContract = !isDeleted && !isJameyaMember && canAct('contracts');
+  const showsContracts = !isJameyaMember && canView('contracts');
 
   return (
     <div className="space-y-6">
@@ -146,7 +155,7 @@ export default function CustomerDetailPage() {
 
       {isDeleted && (
         <FadeIn delay={0.03}>
-          <DeletedCustomerNotice customerId={customer.id} />
+          <DeletedCustomerNotice customerId={customer.id} kind={customer.kind} />
         </FadeIn>
       )}
 
@@ -158,17 +167,19 @@ export default function CustomerDetailPage() {
               <h1 className="truncate font-heading text-xl font-semibold tracking-tight">{customer.name}</h1>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <CustomerFormDialog
-                trigger={
-                  <Button variant="outline" size="sm">
-                    <Pencil className="size-4" />
-                    {t('edit')}
-                  </Button>
-                }
-                kind={customer.kind}
-                customer={customer}
-                onSubmit={(input) => updateCustomer.mutateAsync(input)}
-              />
+              {canActOnCustomerKind(customer.kind) && (
+                <CustomerFormDialog
+                  trigger={
+                    <Button variant="outline" size="sm">
+                      <Pencil className="size-4" />
+                      {t('edit')}
+                    </Button>
+                  }
+                  kind={customer.kind}
+                  customer={customer}
+                  onSubmit={(input) => updateCustomer.mutateAsync(input)}
+                />
+              )}
               {canCreateContract && (
                 <Button size="sm" render={<Link href={`${routes.newContract}?customerId=${customer.id}`} />}>
                   <Plus className="size-4" />
@@ -311,7 +322,7 @@ export default function CustomerDetailPage() {
         </FadeIn>
       )}
 
-      {!isJameyaMember && (
+      {showsContracts && (
         <FadeIn delay={0.1} className="space-y-3">
           <h2 className="font-heading text-sm font-semibold">{t('contracts')}</h2>
           {customer.contracts.length === 0 ? (
@@ -319,9 +330,9 @@ export default function CustomerDetailPage() {
               <EmptyState
                 icon={Plus}
                 title={t('noContracts')}
-                description={t('createContractPrompt')}
+                description={canCreateContract ? t('createContractPrompt') : undefined}
                 action={
-                  isDeleted ? undefined : (
+                  canCreateContract ? (
                     <Button
                       size="sm"
                       render={<Link href={`${routes.newContract}?customerId=${customer.id}`} />}
@@ -329,7 +340,7 @@ export default function CustomerDetailPage() {
                       <Plus className="size-4" />
                       {t('newContract')}
                     </Button>
-                  )
+                  ) : undefined
                 }
               />
             </Section>

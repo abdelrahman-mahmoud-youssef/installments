@@ -7,15 +7,14 @@ import { badgeVariants } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useAccess } from '@/hooks/use-access';
 import { useUpdateContractTag } from '@/hooks/use-contracts';
-import { useCurrentUser } from '@/hooks/use-current-user';
 import { cn } from '@/lib/utils';
 
 export function ContractTagBadge({ contractId, tag }: { contractId: string; tag: string | null }) {
   const t = useTranslations('contracts.detail');
   const tCommon = useTranslations('common');
-  const { data: currentUser } = useCurrentUser();
-  const isAdmin = currentUser?.role === 'ADMIN';
+  const { isAdmin } = useAccess();
   const updateTag = useUpdateContractTag(contractId);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(tag ?? '');

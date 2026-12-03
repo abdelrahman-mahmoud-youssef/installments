@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
+import { useAccess } from '@/hooks/use-access';
 import { useApprovePaymentClaim, useDeclinePaymentClaim } from '@/hooks/use-payment-claims';
 import { ApiError } from '@/lib/api/client';
 import { PaymentClaimEntry } from '@/lib/api/payment-claims';
@@ -34,6 +35,8 @@ export function ClaimReviewDialog({
   const tCommon = useTranslations('common');
   const approve = useApprovePaymentClaim();
   const decline = useDeclinePaymentClaim();
+  const { canAct } = useAccess();
+  const canReview = canAct('paymentClaims');
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState('');
   const [amount, setAmount] = useState<number | undefined>(undefined);
@@ -94,7 +97,7 @@ export function ClaimReviewDialog({
             </DialogHeader>
 
             <div className="space-y-3">
-              {claim.status === 'PENDING' ? (
+              {claim.status === 'PENDING' && canReview ? (
                 <div className="flex items-center justify-between gap-3 text-sm">
                   <span className="text-muted-foreground">{t('amount')}</span>
                   <NumberInput
@@ -139,7 +142,7 @@ export function ClaimReviewDialog({
               )}
             </div>
 
-            {claim.status === 'PENDING' ? (
+            {claim.status === 'PENDING' && canReview && (
               <DialogFooter>
                 {declining ? (
                   <>
@@ -177,7 +180,8 @@ export function ClaimReviewDialog({
                   </>
                 )}
               </DialogFooter>
-            ) : (
+            )}
+            {claim.status !== 'PENDING' && (
               <div className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
                 {claim.status === 'APPROVED'
                   ? t('alreadyApproved')

@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { useAccess } from '@/hooks/use-access';
 import { useBranding } from '@/hooks/use-branding';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import {
@@ -39,6 +40,8 @@ function AdminOfferCard({ offer }: { offer: Offer }) {
   const setActive = useSetOfferActive();
   const updateOffer = useUpdateOffer(offer.id);
   const deleteOffer = useDeleteOffer();
+  const { canAct } = useAccess();
+  const canManage = canAct('adsAndOffers');
   const coverUrl = resolveAssetUrl(offer.images[0] ?? null);
   const imageUrl = coverUrl ? thumbnailUrl(coverUrl, 800) : null;
 
@@ -66,53 +69,57 @@ function AdminOfferCard({ offer }: { offer: Offer }) {
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
           <div className="flex items-center gap-2">
-            <Switch
-              checked={offer.isActive}
-              onCheckedChange={async (next) => {
-                try {
-                  await setActive.mutateAsync({ id: offer.id, isActive: next });
-                  toast.success(t('statusUpdated'));
-                } catch (error) {
-                  toast.error(error instanceof ApiError ? error.message : t('statusError'));
-                }
-              }}
-              disabled={setActive.isPending}
-            />
+            {canManage && (
+              <Switch
+                checked={offer.isActive}
+                onCheckedChange={async (next) => {
+                  try {
+                    await setActive.mutateAsync({ id: offer.id, isActive: next });
+                    toast.success(t('statusUpdated'));
+                  } catch (error) {
+                    toast.error(error instanceof ApiError ? error.message : t('statusError'));
+                  }
+                }}
+                disabled={setActive.isPending}
+              />
+            )}
             <span className="text-xs text-muted-foreground">
               {offer.isActive ? t('activeLabel') : t('inactiveLabel')}
             </span>
           </div>
 
-          <div className="flex items-center gap-1">
-            <OfferFormDialog
-              offer={offer}
-              trigger={
-                <Button variant="ghost" size="icon-sm" aria-label={t('edit')}>
-                  <Pencil className="size-4 text-muted-foreground" />
-                </Button>
-              }
-              onSubmit={(input) => updateOffer.mutateAsync(input)}
-            />
-            <ConfirmDialog
-              trigger={
-                <Button variant="ghost" size="icon-sm" aria-label={t('delete')}>
-                  <Trash2 className="size-4 text-muted-foreground" />
-                </Button>
-              }
-              title={t('deleteTitle')}
-              description={t('deleteDescription', { title: offer.title })}
-              destructive
-              confirmLabel={t('delete')}
-              onConfirm={async () => {
-                try {
-                  await deleteOffer.mutateAsync(offer.id);
-                  toast.success(t('deleted'));
-                } catch (error) {
-                  toast.error(error instanceof ApiError ? error.message : t('deleteError'));
+          {canManage && (
+            <div className="flex items-center gap-1">
+              <OfferFormDialog
+                offer={offer}
+                trigger={
+                  <Button variant="ghost" size="icon-sm" aria-label={t('edit')}>
+                    <Pencil className="size-4 text-muted-foreground" />
+                  </Button>
                 }
-              }}
-            />
-          </div>
+                onSubmit={(input) => updateOffer.mutateAsync(input)}
+              />
+              <ConfirmDialog
+                trigger={
+                  <Button variant="ghost" size="icon-sm" aria-label={t('delete')}>
+                    <Trash2 className="size-4 text-muted-foreground" />
+                  </Button>
+                }
+                title={t('deleteTitle')}
+                description={t('deleteDescription', { title: offer.title })}
+                destructive
+                confirmLabel={t('delete')}
+                onConfirm={async () => {
+                  try {
+                    await deleteOffer.mutateAsync(offer.id);
+                    toast.success(t('deleted'));
+                  } catch (error) {
+                    toast.error(error instanceof ApiError ? error.message : t('deleteError'));
+                  }
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -130,6 +137,8 @@ export default function OffersPage() {
   const { data: branding } = useBranding();
   const setVisibility = useSetOffersVisibility();
   const createOffer = useCreateOffer();
+  const { canAct } = useAccess();
+  const canManage = canAct('adsAndOffers');
 
   return (
     <div className="space-y-6">
@@ -138,36 +147,40 @@ export default function OffersPage() {
           title={t('title')}
           description={t('subtitle')}
           actions={
-            <OfferFormDialog
-              trigger={
-                <Button>
-                  <Plus className="size-4" />
-                  {t('newOffer')}
-                </Button>
-              }
-              onSubmit={(input) => createOffer.mutateAsync(input)}
-            />
+            canManage && (
+              <OfferFormDialog
+                trigger={
+                  <Button>
+                    <Plus className="size-4" />
+                    {t('newOffer')}
+                  </Button>
+                }
+                onSubmit={(input) => createOffer.mutateAsync(input)}
+              />
+            )
           }
         />
       </FadeIn>
 
-      <FadeIn delay={0.05}>
-        <Section bodyClassName="flex items-center justify-between gap-3">
-          <span className="text-sm font-medium text-foreground">{t('visibilityLabel')}</span>
-          <Switch
-            checked={branding?.showOffersOnPublicPage ?? true}
-            onCheckedChange={async (next) => {
-              try {
-                await setVisibility.mutateAsync(next);
-                toast.success(t('visibilityUpdated'));
-              } catch (error) {
-                toast.error(error instanceof ApiError ? error.message : t('visibilityError'));
-              }
-            }}
-            disabled={setVisibility.isPending || !branding}
-          />
-        </Section>
-      </FadeIn>
+      {canManage && (
+        <FadeIn delay={0.05}>
+          <Section bodyClassName="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium text-foreground">{t('visibilityLabel')}</span>
+            <Switch
+              checked={branding?.showOffersOnPublicPage ?? true}
+              onCheckedChange={async (next) => {
+                try {
+                  await setVisibility.mutateAsync(next);
+                  toast.success(t('visibilityUpdated'));
+                } catch (error) {
+                  toast.error(error instanceof ApiError ? error.message : t('visibilityError'));
+                }
+              }}
+              disabled={setVisibility.isPending || !branding}
+            />
+          </Section>
+        </FadeIn>
+      )}
 
       <FadeIn delay={0.1} className="space-y-4">
         <SearchInput

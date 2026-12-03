@@ -1,18 +1,21 @@
 import { routes } from '@/lib/routes';
 
 const SUBSCRIPTION_INACTIVE_ERROR_CODE = 'SUBSCRIPTION_INACTIVE';
+const ACCESS_DENIED_ERROR_CODE = 'ACCESS_DENIED';
 
 export interface ApiErrorBody {
   statusCode: number;
   message: string | string[];
   error: string;
   code?: string;
+  violations?: string[];
 }
 
 export class ApiError extends Error {
   readonly statusCode: number;
   readonly details: string[];
   readonly code: string | null;
+  readonly violations: string[];
 
   constructor(body: ApiErrorBody) {
     const details = Array.isArray(body.message) ? body.message : [body.message];
@@ -21,6 +24,7 @@ export class ApiError extends Error {
     this.statusCode = body.statusCode;
     this.details = details;
     this.code = body.code ?? null;
+    this.violations = body.violations ?? [];
   }
 }
 
@@ -30,6 +34,10 @@ export function hasApiErrorCode(error: unknown, code: string): boolean {
 
 export function isSubscriptionInactiveError(error: unknown): boolean {
   return hasApiErrorCode(error, SUBSCRIPTION_INACTIVE_ERROR_CODE);
+}
+
+export function isAccessDeniedError(error: unknown): boolean {
+  return hasApiErrorCode(error, ACCESS_DENIED_ERROR_CODE);
 }
 
 export async function postJson<T>(url: string, payload: unknown): Promise<T> {
@@ -83,6 +91,8 @@ export function createApiClient({ basePath, loginPath }: ApiClientOptions) {
       request<T>(path, { method: 'POST', body: data ? JSON.stringify(data) : undefined }),
     patch: <T>(path: string, data?: unknown): Promise<T> =>
       request<T>(path, { method: 'PATCH', body: data ? JSON.stringify(data) : undefined }),
+    put: <T>(path: string, data?: unknown): Promise<T> =>
+      request<T>(path, { method: 'PUT', body: data ? JSON.stringify(data) : undefined }),
     delete: <T>(path: string): Promise<T> => request<T>(path, { method: 'DELETE' }),
   };
 }

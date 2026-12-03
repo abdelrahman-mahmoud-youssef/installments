@@ -17,6 +17,7 @@ import { StatusBadge } from '@/components/shared/status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAccess } from '@/hooks/use-access';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useJameyas } from '@/hooks/use-jameyas';
 import { ApiError } from '@/lib/api/client';
@@ -35,6 +36,7 @@ export default function JameyasPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
+  const { canAct } = useAccess();
   const { data, isLoading, isError, error } = useJameyas({ status, q: debouncedSearch || undefined, page, limit: 20 });
 
   const columns: Column<JameyaListItem>[] = [
@@ -91,10 +93,12 @@ export default function JameyasPage() {
           title={t('title')}
           description={t('subtitle')}
           actions={
-            <Button render={<Link href={routes.newJameya} />}>
-              <Plus className="size-4" />
-              {t('newJameya')}
-            </Button>
+            canAct('jameyas') && (
+              <Button render={<Link href={routes.newJameya} />}>
+                <Plus className="size-4" />
+                {t('newJameya')}
+              </Button>
+            )
           }
         />
       </FadeIn>
@@ -143,12 +147,14 @@ export default function JameyasPage() {
             <EmptyState
               icon={HandCoins}
               title={t('list.empty')}
-              description={t('list.createPrompt')}
+              description={canAct('jameyas') ? t('list.createPrompt') : undefined}
               action={
-                <Button size="sm" render={<Link href={routes.newJameya} />}>
-                  <Plus className="size-4" />
-                  {t('newJameya')}
-                </Button>
+                canAct('jameyas') && (
+                  <Button size="sm" render={<Link href={routes.newJameya} />}>
+                    <Plus className="size-4" />
+                    {t('newJameya')}
+                  </Button>
+                )
               }
             />
           </Section>

@@ -19,9 +19,9 @@ import { Section } from '@/components/shared/section';
 import { TableSkeleton } from '@/components/shared/skeletons';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
+import { useAccess } from '@/hooks/use-access';
 import { useCreateCounterparty, useCounterparties, useDeleteCounterparty } from '@/hooks/use-counterparties';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { useWalletAccess } from '@/hooks/use-wallet-access';
 import { ApiError } from '@/lib/api/client';
 import type { Counterparty } from '@/lib/api/counterparties';
 import { routes } from '@/lib/routes';
@@ -36,7 +36,7 @@ export default function ContactsPage() {
   const { data, isLoading, isError } = useCounterparties({ q: debouncedSearch || undefined, page, limit: 20 });
   const createContact = useCreateCounterparty();
   const deleteContact = useDeleteCounterparty();
-  const { canManageWallets } = useWalletAccess();
+  const { isAdmin, canAct } = useAccess();
 
   const columns: Column<Counterparty>[] = [
     {
@@ -102,7 +102,7 @@ export default function ContactsPage() {
       ),
     },
   ];
-  const visibleColumns = canManageWallets ? columns : columns.filter((column) => column.role !== 'action');
+  const visibleColumns = isAdmin ? columns : columns.filter((column) => column.role !== 'action');
 
   return (
     <div className="space-y-6">
@@ -111,15 +111,17 @@ export default function ContactsPage() {
           title={t('title')}
           description={t('subtitle')}
           actions={
-            <ContactFormDialog
-              trigger={
-                <Button>
-                  <Plus className="size-4" />
-                  {t('newContact')}
-                </Button>
-              }
-              onSubmit={(input) => createContact.mutateAsync(input)}
-            />
+            canAct('wallets') && (
+              <ContactFormDialog
+                trigger={
+                  <Button>
+                    <Plus className="size-4" />
+                    {t('newContact')}
+                  </Button>
+                }
+                onSubmit={(input) => createContact.mutateAsync(input)}
+              />
+            )
           }
         />
       </FadeIn>

@@ -23,8 +23,8 @@ import { PaginationControls } from '@/components/shared/pagination-controls';
 import { Section } from '@/components/shared/section';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAccess } from '@/hooks/use-access';
 import { useCounterparty, useCounterpartyHistory, useDeleteCounterparty, useUpdateCounterparty } from '@/hooks/use-counterparties';
-import { useWalletAccess } from '@/hooks/use-wallet-access';
 import { useRouter } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api/client';
 import { resolveAssetUrl } from '@/lib/assets';
@@ -43,7 +43,7 @@ export default function ContactDetailPage() {
   const { data: history, isLoading: isLoadingHistory } = useCounterpartyHistory(contactId, { month, page, limit: 20 });
   const updateContact = useUpdateCounterparty(contactId);
   const deleteContact = useDeleteCounterparty();
-  const { canManageWallets } = useWalletAccess();
+  const { isAdmin, canAct, can } = useAccess();
 
   async function handleDelete() {
     try {
@@ -89,7 +89,7 @@ export default function ContactDetailPage() {
           actions={
             <>
               <ContactStatementShareButton contact={contact} />
-              {canManageWallets && (
+              {isAdmin && (
                 <>
                   <ContactFormDialog
                     contact={contact}
@@ -135,7 +135,7 @@ export default function ContactDetailPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-heading text-sm font-semibold">{t('history')}</h2>
           <div className="flex items-center gap-2">
-            {canManageWallets && (
+            {can('adjustWalletBalance') && (
               <AddAdjustmentDialog
                 counterpartyId={contactId}
                 currentBalance={contact.balance}
@@ -147,15 +147,17 @@ export default function ContactDetailPage() {
                 }
               />
             )}
-            <LogTransactionDialog
-              counterparty={{ id: contact.id, name: contact.name, phone: contact.phone }}
-              trigger={
-                <Button size="sm">
-                  <Plus className="size-4" />
-                  {t('logTransaction')}
-                </Button>
-              }
-            />
+            {canAct('wallets') && (
+              <LogTransactionDialog
+                counterparty={{ id: contact.id, name: contact.name, phone: contact.phone }}
+                trigger={
+                  <Button size="sm">
+                    <Plus className="size-4" />
+                    {t('logTransaction')}
+                  </Button>
+                }
+              />
+            )}
           </div>
         </div>
 

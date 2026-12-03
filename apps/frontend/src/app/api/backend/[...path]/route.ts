@@ -11,4 +11,5 @@ async function proxyTenantRequest(request: NextRequest, context: RouteContext): 
 export const GET = proxyTenantRequest;
 export const POST = proxyTenantRequest;
 export const PATCH = proxyTenantRequest;
+export const PUT = proxyTenantRequest;
 export const DELETE = proxyTenantRequest;

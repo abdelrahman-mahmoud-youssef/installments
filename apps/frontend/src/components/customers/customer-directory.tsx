@@ -22,6 +22,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link, useRouter } from '@/i18n/navigation';
 import { isCustomerInUseError, type CustomerListItem } from '@/lib/api/customers';
+import { useAccess } from '@/hooks/use-access';
 import { useCreateCustomer, useCustomers, useDeleteCustomer, usePrefetchCustomer } from '@/hooks/use-customers';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { ApiError } from '@/lib/api/client';
@@ -94,6 +95,9 @@ export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
   });
   const createCustomer = useCreateCustomer();
   const deleteCustomer = useDeleteCustomer();
+  const { can, canActOnCustomerKind } = useAccess();
+  const canManage = canActOnCustomerKind(kind);
+  const canDelete = canManage && can('deleteCustomer');
 
   function deleteErrorMessage(error: unknown): string {
     if (isCustomerInUseError(error)) {
@@ -172,6 +176,7 @@ export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
         ),
     },
   ];
+  const visibleColumns = canDelete ? columns : columns.filter((column) => column.role !== 'action');
 
   return (
     <div className="space-y-6">
@@ -180,17 +185,19 @@ export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
           title={t(copyKeys.title)}
           description={t(copyKeys.subtitle)}
           actions={
-            <CustomerFormDialog
-              kind={kind}
-              trigger={
-                <Button>
-                  <Plus className="size-4" />
-                  {t(copyKeys.newButton)}
-                </Button>
-              }
-              onSubmit={(input) => createCustomer.mutateAsync(input)}
-              onUseExisting={(customer) => router.push(routes.customer(customer.id))}
-            />
+            canManage && (
+              <CustomerFormDialog
+                kind={kind}
+                trigger={
+                  <Button>
+                    <Plus className="size-4" />
+                    {t(copyKeys.newButton)}
+                  </Button>
+                }
+                onSubmit={(input) => createCustomer.mutateAsync(input)}
+                onUseExisting={(customer) => router.push(routes.customer(customer.id))}
+              />
+            )
           }
         />
       </FadeIn>
@@ -258,7 +265,7 @@ export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
         ) : (
           <div className="space-y-4">
             <DataTable
-              columns={columns}
+              columns={visibleColumns}
               rows={data.data}
               keyOf={(customer) => customer.id}
               href={(customer) => routes.customer(customer.id)}

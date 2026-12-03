@@ -23,7 +23,9 @@
     "pickDate": "اختار تاريخ",
     "pickFromContacts": "اختار من جهات الاتصال",
     "otherLanguage": "English",
-    "skipToContent": "انتقل للمحتوى"
+    "skipToContent": "انتقل للمحتوى",
+    "noAccessTitle": "مالكش صلاحية على الصفحة دي",
+    "noAccessDescription": "اطلب من صاحب المحل يديك الصلاحية."
   },
   "theme": {
     "toggle": "تغيير الشكل"
@@ -346,7 +348,8 @@
     "dueDate": "تاريخ الاستحقاق",
     "remaining": "المتبقي",
     "date": "التاريخ",
-    "amount": "المبلغ"
+    "amount": "المبلغ",
+    "yourWork": "شغلك"
   },
   "customers": {
     "title": "العملاء",
@@ -1021,7 +1024,7 @@
   },
   "staff": {
     "title": "الموظفين",
-    "subtitle": "حسابات الموظفين تقدر تدير العملاء والعقود والدفعات، بس مش تقدر تلغي عقد، تبعت إعلان، أو تغيّر إعدادات المتجر.",
+    "subtitle": "ضيف فريقك واختار لكل واحد أنهي أجزاء من المحل يشوفها وإيه اللي يقدر يعمله.",
     "addStaff": "إضافة موظف",
     "addStaffTitle": "إضافة حساب موظف",
     "addStaffDescription": "حدد إيميل وكلمة مرور مؤقتة، وابعتهملهم بنفسك. يقدروا يغيّروها بعدين من قائمة الحساب بتاعتهم.",
@@ -1036,12 +1039,7 @@
     "noStaffYet": "لسه مفيش حسابات موظفين",
     "statusUpdated": "اتحدّث حساب الموظف.",
     "saving": "بيتم الحفظ…",
-    "save": "حفظ",
     "genericError": "حصل خطأ ما.",
-    "walletAccess": "صلاحية المحافظ",
-    "walletAccessTitle": "صلاحية المحافظ لـ {name}",
-    "walletAccessDescription": "اختار المحافظ اللي الموظف ده يقدر يشوفها. هيقدر يشوف الأرصدة والسجل، ويسجّل معاملات، ويضيف جهات اتصال، بس إضافة أو تعديل أو حذف المحافظ ليك انت بس.",
-    "canSeeWallets": "يقدر يشوف المحافظ",
     "allWallets": "كل المحافظ",
     "selectedWallets": "محافظ محددة بس",
     "chooseWallets": "المحافظ اللي يقدر يشوفها",
@@ -1049,10 +1047,60 @@
     "walletsLoadError": "مقدرناش نحمّل المحافظ.",
     "noWalletsYet": "لسه مضفتش أي محافظ.",
     "walletInactive": "متوقفة",
-    "walletAccessUpdated": "اتحدّثت صلاحية المحافظ.",
     "walletAccessSummaryNone": "المحافظ: ولا واحدة",
     "walletAccessSummaryAll": "المحافظ: الكل",
-    "walletAccessSummarySelected": "المحافظ: {count, plural, one {محفظة واحدة} two {محفظتين} few {# محافظ} other {# محفظة}}"
+    "walletAccessSummarySelected": "المحافظ: {count, plural, one {محفظة واحدة} two {محفظتين} few {# محافظ} other {# محفظة}}",
+    "access": {
+      "button": "الصلاحيات",
+      "title": "صلاحيات {name}",
+      "save": "احفظ الصلاحيات",
+      "saved": "تم تحديث الصلاحيات",
+      "presetsLabel": "ابدأ من دور جاهز",
+      "presets": {
+        "full": "صلاحيات كاملة",
+        "cashier": "كاشير",
+        "collector": "محصّل",
+        "jameyaManager": "مسؤول جمعيات",
+        "accountant": "محاسب",
+        "custom": "مخصص"
+      },
+      "customSummary": "صلاحيات مخصصة",
+      "levels": {
+        "HIDDEN": "مخفي",
+        "VIEW": "يشوف",
+        "ACT": "يشوف ويتحكم"
+      },
+      "modules": {
+        "customers": "العملاء",
+        "contracts": "العقود والأقساط",
+        "paymentClaims": "طلبات الدفع",
+        "jameyas": "الجمعيات والأعضاء",
+        "wallets": "المحافظ وجهات الاتصال",
+        "reports": "التقارير",
+        "dashboard": "أرقام لوحة التحكم",
+        "adsAndOffers": "الإعلانات والعروض",
+        "activityLog": "سجل النشاط"
+      },
+      "sensitiveActions": "إجراءات حساسة",
+      "actions": {
+        "handOverJameyaPayout": "تسليم قبض الجمعية",
+        "cancelContract": "إلغاء العقود",
+        "adjustWalletBalance": "تعديل رصيد جهات الاتصال",
+        "deleteCustomer": "مسح العملاء والأعضاء"
+      },
+      "walletScope": "أنهي محافظ",
+      "violations": {
+        "viewOnlyModule": "التقارير وأرقام لوحة التحكم وسجل النشاط للمشاهدة بس.",
+        "contractsNeedCustomers": "العقود محتاجة صلاحية مشاهدة العملاء على الأقل.",
+        "paymentClaimsNeedContracts": "طلبات الدفع محتاجة صلاحية مشاهدة العقود على الأقل.",
+        "reportsNeedCustomersAndContracts": "التقارير محتاجة صلاحية مشاهدة العملاء والعقود.",
+        "payoutNeedsJameyas": "تسليم القبض محتاج صلاحية التحكم في الجمعيات.",
+        "cancelContractNeedsContracts": "إلغاء العقود محتاج صلاحية التحكم في العقود.",
+        "adjustBalanceNeedsWallets": "تعديل الرصيد محتاج صلاحية التحكم في المحافظ.",
+        "deleteCustomerNeedsCustomers": "المسح محتاج صلاحية التحكم في العملاء أو الجمعيات."
+      },
+      "oldAppWarning": "لسه ما فتحش آخر نسخة من التطبيق. الشاشات المخفية ممكن تظهر أخطاء لحد ما يحدّث."
+    }
   },
   "support": {
     "title": "الدعم",
@@ -1128,6 +1176,7 @@
     "action_staff_create": "أضاف حساب موظف",
     "action_staff_update_status": "عدّل حساب موظف",
     "action_staff_update_wallet_access": "غيّر صلاحية المحافظ لموظف",
+    "action_staff_update_access": "غيّر صلاحيات موظف",
     "action_paymentClaim_approve": "وافق على مطالبة دفع",
     "action_paymentClaim_decline": "رفض مطالبة دفع",
     "action_paymentMethod_create": "أضاف وسيلة دفع",

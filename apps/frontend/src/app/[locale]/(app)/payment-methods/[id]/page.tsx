@@ -24,10 +24,10 @@ import { Section } from '@/components/shared/section';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { useAccess } from '@/hooks/use-access';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePaymentMethodMonthlySummary, usePaymentMethodTransactions } from '@/hooks/use-payment-method-transactions';
 import { useDeletePaymentMethod, usePaymentMethods, useUpdatePaymentMethod } from '@/hooks/use-payment-methods';
-import { useWalletAccess } from '@/hooks/use-wallet-access';
 import { useRouter } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api/client';
 import { resolveAssetUrl } from '@/lib/assets';
@@ -54,7 +54,7 @@ export default function PaymentMethodDetailPage() {
 
   const updatePaymentMethod = useUpdatePaymentMethod();
   const deletePaymentMethod = useDeletePaymentMethod();
-  const { canManageWallets } = useWalletAccess();
+  const { isAdmin, canAct } = useAccess();
 
   async function handleToggleActive(next: boolean) {
     try {
@@ -107,7 +107,7 @@ export default function PaymentMethodDetailPage() {
             </span>
           }
           actions={
-            canManageWallets && (
+            isAdmin && (
               <>
                 <Switch
                   checked={method.isActive}
@@ -179,15 +179,17 @@ export default function PaymentMethodDetailPage() {
       <FadeIn delay={0.14} className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-heading text-sm font-semibold">{t('transactionHistory')}</h2>
-          <LogTransactionDialog
-            paymentMethodId={id}
-            trigger={
-              <Button size="sm">
-                <Plus className="size-4" />
-                {t('logTransaction')}
-              </Button>
-            }
-          />
+          {canAct('wallets') && (
+            <LogTransactionDialog
+              paymentMethodId={id}
+              trigger={
+                <Button size="sm">
+                  <Plus className="size-4" />
+                  {t('logTransaction')}
+                </Button>
+              }
+            />
+          )}
         </div>
 
         <SearchInput

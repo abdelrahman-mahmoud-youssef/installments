@@ -11,6 +11,7 @@ export function StaffWalletAccessSummary({ member }: { member: StaffMember }) {
     ALL: t('walletAccessSummaryAll'),
     SELECTED: t('walletAccessSummarySelected', { count: member.paymentMethodIds.length }),
   };
+  const effectiveAccess = member.access.modules.wallets === 'HIDDEN' ? 'NONE' : member.walletAccess;
 
-  return <p className="text-xs text-muted-foreground">{summaryByAccess[member.walletAccess]}</p>;
+  return <p className="text-xs text-muted-foreground">{summaryByAccess[effectiveAccess]}</p>;
 }

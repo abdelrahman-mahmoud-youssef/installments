@@ -4,7 +4,7 @@ import { HandCoins } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Section } from '@/components/shared/section';
 import { Button } from '@/components/ui/button';
-import { useJameyaAccess } from '@/hooks/use-jameya-access';
+import { useAccess } from '@/hooks/use-access';
 import { JameyaCycle, JameyaDetail } from '@/lib/api/jameyas';
 import { formatDate, formatMoney } from '@/lib/format';
 import { canHandOverTurn, findCurrentTurn } from '@/lib/jameya-turns';
@@ -22,7 +22,8 @@ export function JameyaCurrentTurnCard({
 }) {
   const t = useTranslations('jameyas.detail');
   const locale = useLocale();
-  const { canManageJameyas } = useJameyaAccess();
+  const { can } = useAccess();
+  const canHandOverPayouts = can('handOverJameyaPayout');
   const money = (minorUnits: number) => formatMoney(minorUnits, locale, { hideWholeDecimals: true });
   const holdersLabel = useTurnHoldersLabel(jameya);
   const cycle = findCurrentTurn(jameya);
@@ -77,7 +78,7 @@ export function JameyaCurrentTurnCard({
           <p className="text-sm text-muted-foreground">{t('shopPaid', { amount: money(cycle.exposureAmount) })}</p>
         )}
 
-        {!isShared && canManageJameyas && canHandOverTurn(jameya, cycle) && (
+        {!isShared && canHandOverPayouts && canHandOverTurn(jameya, cycle) && (
           <Button variant="outline" onClick={() => onHandOver(cycle, onlyHolder.customerId)}>
             <HandCoins className="size-4" />
             {t('handOverTo', { name: holderName })}

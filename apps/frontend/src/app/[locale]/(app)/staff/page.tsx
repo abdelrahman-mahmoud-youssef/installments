@@ -10,7 +10,9 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { FadeIn } from '@/components/shared/motion';
 import { PageHeader } from '@/components/shared/page-header';
 import { TableSkeleton } from '@/components/shared/skeletons';
-import { StaffWalletAccessDialog } from '@/components/staff/staff-wallet-access-dialog';
+import { StaffAccessDialog } from '@/components/staff/staff-access-dialog';
+import { StaffAccessSummary } from '@/components/staff/staff-access-summary';
+import { StaffPresetSelect } from '@/components/staff/staff-preset-select';
 import { StaffWalletAccessSummary } from '@/components/staff/staff-wallet-access-summary';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,6 +29,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { useCreateStaff, useSetStaffActive, useStaff } from '@/hooks/use-staff';
+import { DEFAULT_ACCESS_PRESET } from '@/lib/access';
 import { ApiError } from '@/lib/api/client';
 import { formatDate } from '@/lib/format';
 import { CreateStaffInput, createStaffSchema } from '@/lib/schemas/staff';
@@ -38,7 +41,7 @@ function AddStaffDialog() {
 
   const form = useForm<CreateStaffInput>({
     resolver: zodResolver(createStaffSchema),
-    defaultValues: { name: '', email: '', password: '' },
+    defaultValues: { name: '', email: '', password: '', preset: DEFAULT_ACCESS_PRESET },
   });
 
   async function handleSubmit(values: CreateStaffInput) {
@@ -117,6 +120,17 @@ function AddStaffDialog() {
                 </FormItem>
               )}
             />
+            <FormField
+              control={form.control}
+              name="preset"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('access.presetsLabel')}</FormLabel>
+                  <StaffPresetSelect value={field.value} onChange={field.onChange} />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <DialogFooter>
               <Button type="submit" disabled={form.formState.isSubmitting}>
                 {form.formState.isSubmitting && <Loader2 className="size-4 animate-spin" />}
@@ -168,10 +182,11 @@ export default function StaffPage() {
                     <p className="text-xs text-muted-foreground">
                       {t('staffCreatedAt', { date: formatDate(member.createdAt) })}
                     </p>
+                    <StaffAccessSummary member={member} />
                     <StaffWalletAccessSummary member={member} />
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
-                    <StaffWalletAccessDialog member={member} />
+                    <StaffAccessDialog member={member} />
                     <Badge variant={member.isActive ? 'secondary' : 'outline'}>
                       {member.isActive ? t('staffActive') : t('staffInactive')}
                     </Badge>

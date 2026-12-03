@@ -23,7 +23,9 @@
     "pickDate": "Pick a date",
     "pickFromContacts": "Pick from contacts",
     "otherLanguage": "عربي",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "noAccessTitle": "You don't have access to this page",
+    "noAccessDescription": "Ask the shop owner to give you access."
   },
   "theme": {
     "toggle": "Toggle theme"
@@ -346,7 +348,8 @@
     "dueDate": "Due date",
     "remaining": "Remaining",
     "date": "Date",
-    "amount": "Amount"
+    "amount": "Amount",
+    "yourWork": "Your work"
   },
   "customers": {
     "title": "Customers",
@@ -1021,7 +1024,7 @@
   },
   "staff": {
     "title": "Staff",
-    "subtitle": "Staff accounts can manage customers, contracts, and payments, but can't cancel contracts, send announcements, or change shop settings.",
+    "subtitle": "Add your team and choose, for each person, which parts of the shop they can see and what they can do.",
     "addStaff": "Add staff",
     "addStaffTitle": "Add a staff account",
     "addStaffDescription": "Set an email and a temporary password, then share it with them directly. They can change it later from their account menu.",
@@ -1036,12 +1039,7 @@
     "noStaffYet": "No staff accounts yet",
     "statusUpdated": "Staff account updated.",
     "saving": "Saving…",
-    "save": "Save",
     "genericError": "Something went wrong.",
-    "walletAccess": "Wallet access",
-    "walletAccessTitle": "Wallet access for {name}",
-    "walletAccessDescription": "Choose which wallets this staff member can see. They can view balances and history, log transactions, and add contacts, but only you can add, edit, or delete wallets.",
-    "canSeeWallets": "Can see wallets",
     "allWallets": "All wallets",
     "selectedWallets": "Only selected wallets",
     "chooseWallets": "Wallets they can see",
@@ -1049,10 +1047,60 @@
     "walletsLoadError": "Couldn't load your wallets.",
     "noWalletsYet": "You haven't added any wallets yet.",
     "walletInactive": "Inactive",
-    "walletAccessUpdated": "Wallet access updated.",
     "walletAccessSummaryNone": "Wallets: none",
     "walletAccessSummaryAll": "Wallets: all",
-    "walletAccessSummarySelected": "Wallets: {count} selected"
+    "walletAccessSummarySelected": "Wallets: {count} selected",
+    "access": {
+      "button": "Access",
+      "title": "Access for {name}",
+      "save": "Save access",
+      "saved": "Access updated",
+      "presetsLabel": "Start from a preset",
+      "presets": {
+        "full": "Full access",
+        "cashier": "Cashier",
+        "collector": "Collector",
+        "jameyaManager": "Jameya manager",
+        "accountant": "Accountant",
+        "custom": "Custom"
+      },
+      "customSummary": "Custom access",
+      "levels": {
+        "HIDDEN": "Hidden",
+        "VIEW": "View",
+        "ACT": "View and act"
+      },
+      "modules": {
+        "customers": "Customers",
+        "contracts": "Contracts and installments",
+        "paymentClaims": "Payment claims",
+        "jameyas": "Jameyas and members",
+        "wallets": "Wallets and contacts",
+        "reports": "Reports",
+        "dashboard": "Dashboard figures",
+        "adsAndOffers": "Announcements and offers",
+        "activityLog": "Activity log"
+      },
+      "sensitiveActions": "Sensitive actions",
+      "actions": {
+        "handOverJameyaPayout": "Hand over jameya payouts",
+        "cancelContract": "Cancel contracts",
+        "adjustWalletBalance": "Adjust contact balances",
+        "deleteCustomer": "Delete customers and members"
+      },
+      "walletScope": "Which wallets",
+      "violations": {
+        "viewOnlyModule": "Reports, dashboard figures and the activity log can only be viewed.",
+        "contractsNeedCustomers": "Contracts need at least view access to customers.",
+        "paymentClaimsNeedContracts": "Payment claims need at least view access to contracts.",
+        "reportsNeedCustomersAndContracts": "Reports need view access to customers and contracts.",
+        "payoutNeedsJameyas": "Handing over payouts needs view and act on jameyas.",
+        "cancelContractNeedsContracts": "Cancelling contracts needs view and act on contracts.",
+        "adjustBalanceNeedsWallets": "Adjusting balances needs view and act on wallets.",
+        "deleteCustomerNeedsCustomers": "Deleting needs view and act on customers or jameyas."
+      },
+      "oldAppWarning": "Hasn't opened the latest app yet. Hidden screens may show errors until they update."
+    }
   },
   "support": {
     "title": "Support",
@@ -1128,6 +1176,7 @@
     "action_staff_create": "Added staff account",
     "action_staff_update_status": "Updated staff account",
     "action_staff_update_wallet_access": "Changed staff wallet access",
+    "action_staff_update_access": "Changed staff access",
     "action_paymentClaim_approve": "Approved payment claim",
     "action_paymentClaim_decline": "Declined payment claim",
     "action_paymentMethod_create": "Added payment method",

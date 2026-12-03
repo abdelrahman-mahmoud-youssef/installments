@@ -21,6 +21,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from '@/i18n/navigation';
 import type { ContractListItem } from '@/lib/api/contracts';
+import { useAccess } from '@/hooks/use-access';
 import { useContracts, useContractTags, usePrefetchContract } from '@/hooks/use-contracts';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { ContractStatus, CONTRACT_STATUSES } from '@/lib/enums';
@@ -39,7 +40,8 @@ export default function ContractsPage() {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
 
-  const { data: tags } = useContractTags();
+  const { isAdmin, canAct } = useAccess();
+  const { data: tags } = useContractTags({ enabled: isAdmin });
   const prefetchContract = usePrefetchContract();
   const { data, isLoading, isError } = useContracts({
     q: debouncedSearch || undefined,
@@ -110,10 +112,12 @@ export default function ContractsPage() {
           title={t('title')}
           description={t('subtitle')}
           actions={
-            <Button render={<Link href={routes.newContract} />}>
-              <Plus className="size-4" />
-              {t('newContract')}
-            </Button>
+            canAct('contracts') && (
+              <Button render={<Link href={routes.newContract} />}>
+                <Plus className="size-4" />
+                {t('newContract')}
+              </Button>
+            )
           }
         />
       </FadeIn>
@@ -197,12 +201,14 @@ export default function ContractsPage() {
             <EmptyState
               icon={FileText}
               title={t('noContractsYet')}
-              description={t('createPrompt')}
+              description={canAct('contracts') ? t('createPrompt') : undefined}
               action={
-                <Button size="sm" render={<Link href={routes.newContract} />}>
-                  <Plus className="size-4" />
-                  {t('newContract')}
-                </Button>
+                canAct('contracts') && (
+                  <Button size="sm" render={<Link href={routes.newContract} />}>
+                    <Plus className="size-4" />
+                    {t('newContract')}
+                  </Button>
+                )
               }
             />
           </Section>

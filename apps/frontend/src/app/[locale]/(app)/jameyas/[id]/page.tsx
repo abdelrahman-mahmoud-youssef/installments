@@ -24,7 +24,7 @@ import { JameyaTurnMembers } from '@/components/jameyas/jameya-turn-members';
 import { JameyaTurnsList } from '@/components/jameyas/jameya-turns-list';
 import { JameyaUnpaidMembers } from '@/components/jameyas/jameya-unpaid-members';
 import { RecordJameyaPaymentDialog } from '@/components/jameyas/record-jameya-payment-dialog';
-import { useJameyaAccess } from '@/hooks/use-jameya-access';
+import { useAccess } from '@/hooks/use-access';
 import { useJameya } from '@/hooks/use-jameyas';
 import { ApiError } from '@/lib/api/client';
 import { JameyaCycle } from '@/lib/api/jameyas';
@@ -46,7 +46,9 @@ export default function JameyaDetailPage() {
   const locale = useLocale();
   const { id } = useParams<{ id: string }>();
   const { data: jameya, isLoading, isError, error } = useJameya(id);
-  const { canManageJameyas } = useJameyaAccess();
+  const { isAdmin, canAct, can } = useAccess();
+  const canRecordPayments = canAct('jameyas');
+  const canHandOverPayouts = can('handOverJameyaPayout');
   const [payoutTarget, setPayoutTarget] = useState<{ cycle: JameyaCycle; customerId: string } | null>(null);
   const [isPayoutOpen, setIsPayoutOpen] = useState(false);
   const [memberId, setMemberId] = useState<string | null>(null);
@@ -105,9 +107,9 @@ export default function JameyaDetailPage() {
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {canManageJameyas && <JameyaEditDialog jameya={jameya} />}
-            {canManageJameyas && jameya.status === 'ACTIVE' && <JameyaCancelDialog jameya={jameya} />}
-            {jameya.status === 'ACTIVE' && (
+            {isAdmin && <JameyaEditDialog jameya={jameya} />}
+            {isAdmin && jameya.status === 'ACTIVE' && <JameyaCancelDialog jameya={jameya} />}
+            {canRecordPayments && jameya.status === 'ACTIVE' && (
               <RecordJameyaPaymentDialog
                 jameya={jameya}
                 trigger={
@@ -155,7 +157,7 @@ export default function JameyaDetailPage() {
               <JameyaTurnMembers
                 jameya={jameya}
                 cycle={currentTurn}
-                canRecord={jameya.status === 'ACTIVE'}
+                canRecord={canRecordPayments && jameya.status === 'ACTIVE'}
                 onOpenMember={setMemberId}
               />
             </Section>
@@ -171,7 +173,7 @@ export default function JameyaDetailPage() {
       )}
 
       <JameyaMemberSheet jameya={jameya} customerId={memberId} onClose={() => setMemberId(null)} />
-      {canManageJameyas && (
+      {canHandOverPayouts && (
         <JameyaPayoutDialog
           jameya={jameya}
           cycle={payoutTarget?.cycle ?? null}

@@ -12,13 +12,13 @@ import { PaymentMethodCard } from '@/components/payment-methods/payment-method-c
 import { PaymentMethodFormDialog } from '@/components/payment-methods/payment-method-form-dialog';
 import { PaymentMethodPresetPicker } from '@/components/payment-methods/payment-method-preset-picker';
 import { PaymentMethodsTabs } from '@/components/payment-methods/payment-methods-tabs';
+import { useAccess } from '@/hooks/use-access';
 import { usePaymentMethods } from '@/hooks/use-payment-methods';
-import { useWalletAccess } from '@/hooks/use-wallet-access';
 
 export default function PaymentMethodsPage() {
   const t = useTranslations('paymentMethods');
   const { data: paymentMethods, isLoading } = usePaymentMethods();
-  const { canManageWallets } = useWalletAccess();
+  const { isAdmin } = useAccess();
 
   return (
     <div className="space-y-6">
@@ -27,7 +27,7 @@ export default function PaymentMethodsPage() {
           title={t('title')}
           description={t('subtitle')}
           actions={
-            canManageWallets && (
+            isAdmin && (
               <PaymentMethodFormDialog
                 defaultLabel=""
                 trigger={
@@ -46,7 +46,7 @@ export default function PaymentMethodsPage() {
         <PaymentMethodsTabs />
       </FadeIn>
 
-      {canManageWallets && (
+      {isAdmin && (
         <FadeIn delay={0.1}>
           <PaymentMethodPresetPicker />
         </FadeIn>

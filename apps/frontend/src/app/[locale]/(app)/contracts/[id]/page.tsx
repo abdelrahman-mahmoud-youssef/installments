@@ -41,9 +41,9 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/navigation';
 import type { Installment } from '@/lib/api/contracts';
+import { useAccess } from '@/hooks/use-access';
 import { useBranding } from '@/hooks/use-branding';
 import { useCancelContract, useContract } from '@/hooks/use-contracts';
-import { useCurrentUser } from '@/hooks/use-current-user';
 import { useCreatePayment } from '@/hooks/use-payments';
 import { useCreateShareLink } from '@/hooks/use-share-links';
 import { ApiError } from '@/lib/api/client';
@@ -85,8 +85,9 @@ export default function ContractDetailPage() {
   const createShareLink = useCreateShareLink();
   const [qrOpen, setQrOpen] = useState(false);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
-  const { data: currentUser } = useCurrentUser();
-  const canCancel = currentUser?.role === 'ADMIN';
+  const { canView, canAct, can } = useAccess();
+  const canRecordPayment = canAct('contracts');
+  const canCancel = canRecordPayment && can('cancelContract');
 
   if (isLoading) {
     return (
@@ -130,6 +131,16 @@ export default function ContractDetailPage() {
     setShareUrl(url);
     return url;
   }
+
+  const customerLabel = (
+    <>
+      {contract.customer.name}
+      <span className="text-border">·</span>
+      <span dir="ltr" className="tabular-nums">
+        {contract.customer.phone}
+      </span>
+    </>
+  );
 
   const scheduleColumns: Column<Installment>[] = [
     {
@@ -189,17 +200,17 @@ export default function ContractDetailPage() {
               <StatusBadge status={contract.status} />
               <ContractTagBadge contractId={contract.id} tag={contract.tag} />
             </div>
-            <Link
-              href={routes.customer(contract.customer.id)}
-              className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
-            >
-              {contract.customer.name}
-              <span className="text-border">·</span>
-              <span dir="ltr" className="tabular-nums">
-                {contract.customer.phone}
-              </span>
-              <ChevronRight className="size-3.5 rtl:rotate-180" />
-            </Link>
+            {canView('customers') ? (
+              <Link
+                href={routes.customer(contract.customer.id)}
+                className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
+              >
+                {customerLabel}
+                <ChevronRight className="size-3.5 rtl:rotate-180" />
+              </Link>
+            ) : (
+              <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">{customerLabel}</p>
+            )}
             {contract.imageUrl && (
               <ImagePreviewDialog
                 src={resolveAssetUrl(contract.imageUrl) ?? ''}
@@ -279,16 +290,18 @@ export default function ContractDetailPage() {
             </DropdownMenu>
             {isActive && (
               <>
-                <RecordPaymentDialog
-                  trigger={
-                    <Button className="shrink-0">
-                      <Receipt className="size-4" />
-                      {t('recordPayment')}
-                    </Button>
-                  }
-                  outstandingInstallments={outstandingInstallments}
-                  onSubmit={(input) => createPayment.mutateAsync(input)}
-                />
+                {canRecordPayment && (
+                  <RecordPaymentDialog
+                    trigger={
+                      <Button className="shrink-0">
+                        <Receipt className="size-4" />
+                        {t('recordPayment')}
+                      </Button>
+                    }
+                    outstandingInstallments={outstandingInstallments}
+                    onSubmit={(input) => createPayment.mutateAsync(input)}
+                  />
+                )}
                 {canCancel && (
                   <ConfirmDialog
                     trigger={

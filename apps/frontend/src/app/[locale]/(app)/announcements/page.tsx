@@ -19,7 +19,7 @@ import {
   useCreateBroadcast,
   useSubscribers,
 } from '@/hooks/use-announcements';
-import { useCurrentUser } from '@/hooks/use-current-user';
+import { useAccess } from '@/hooks/use-access';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { ApiError } from '@/lib/api/client';
 import type { BroadcastAudience } from '@/lib/api/announcements';
@@ -32,8 +32,8 @@ export default function AnnouncementsPage() {
   const t = useTranslations('announcements');
   const tCommon = useTranslations('common');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { data: currentUser } = useCurrentUser();
-  const canCompose = currentUser?.role === 'ADMIN';
+  const { canAct } = useAccess();
+  const canCompose = canAct('adsAndOffers');
 
   const [body, setBody] = useState('');
   const [image, setImage] = useState<string | null>(null);

@@ -15,6 +15,7 @@ import { TableSkeleton } from '@/components/shared/skeletons';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ClaimReviewDialog } from '@/components/payment-claims/claim-review-dialog';
 import { Link } from '@/i18n/navigation';
+import { useAccess } from '@/hooks/use-access';
 import { usePaymentClaims } from '@/hooks/use-payment-claims';
 import { PaymentClaimEntry, PaymentClaimStatus } from '@/lib/api/payment-claims';
 import { formatDateTime } from '@/lib/format';
@@ -45,6 +46,7 @@ export default function PaymentClaimsPage() {
   const [status, setStatus] = useState<PaymentClaimStatus | 'ALL'>('PENDING');
   const [page, setPage] = useState(1);
   const [activeClaim, setActiveClaim] = useState<PaymentClaimEntry | null>(null);
+  const { isAdmin } = useAccess();
 
   const { data, isLoading, isError } = usePaymentClaims({
     status: status === 'ALL' ? undefined : status,
@@ -110,15 +112,17 @@ export default function PaymentClaimsPage() {
           title={t('title')}
           description={t('subtitle')}
           actions={
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              aria-label={t('managePaymentMethods')}
-              render={<Link href={`${routes.settings}?tab=paymentMethods`} />}
-            >
-              <Settings2 className="size-4" />
-            </Button>
+            isAdmin && (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                aria-label={t('managePaymentMethods')}
+                render={<Link href={`${routes.settings}?tab=paymentMethods`} />}
+              >
+                <Settings2 className="size-4" />
+              </Button>
+            )
           }
         />
       </FadeIn>

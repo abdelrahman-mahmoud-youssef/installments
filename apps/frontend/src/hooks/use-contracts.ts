@@ -63,10 +63,11 @@ export function useCancelContract(id: string) {
   });
 }
 
-export function useContractTags() {
+export function useContractTags({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: contractKeys.tags(),
     queryFn: listContractTags,
+    enabled,
   });
 }
 
