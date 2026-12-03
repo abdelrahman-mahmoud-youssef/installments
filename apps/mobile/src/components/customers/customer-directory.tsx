@@ -1,5 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { CustomerKind, CustomerListItem } from '@/api/customers';
 import { useAuth } from '@/auth/auth-context';
@@ -37,7 +37,7 @@ const FILTER_LABEL_KEYS: Record<CustomerFilter, string> = {
   deleted: 'customerActions.deletedFilter',
 };
 
-export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
+export function CustomerDirectory({ kind, tabs }: { kind: CustomerKind; tabs?: ReactNode }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
@@ -115,7 +115,10 @@ export function CustomerDirectory({ kind }: { kind: CustomerKind }) {
         }
         ListHeaderComponent={
           <View style={{ gap: spacing.md }}>
-            <View style={{ paddingHorizontal: spacing.xl }}>{largeTitle}</View>
+            <View style={{ paddingHorizontal: spacing.xl, gap: spacing.md }}>
+              {largeTitle}
+              {tabs}
+            </View>
             <FilterChips
               options={FILTERS_BY_KIND[kind].map((value) => ({ value, label: t(FILTER_LABEL_KEYS[value]) }))}
               selected={filter}

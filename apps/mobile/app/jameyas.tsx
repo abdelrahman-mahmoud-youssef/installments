@@ -1,16 +1,15 @@
 import { Stack, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { JAMEYA_STATUSES, JameyaStatus } from '@/api/jameyas';
 import { useAuth } from '@/auth/auth-context';
 import { JameyaGate } from '@/components/jameyas/jameya-gate';
 import { JameyaListCard } from '@/components/jameyas/jameya-list-card';
+import { JameyaSectionTabs } from '@/components/jameyas/jameya-section-tabs';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { FloatingActionBar } from '@/components/ui/floating-action-bar';
-import { PressableScale } from '@/components/ui/pressable-scale';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonCardList } from '@/components/ui/skeleton';
 import { useJameyas } from '@/hooks/queries';
@@ -54,16 +53,6 @@ function JameyasList() {
         options={{
           title: t('jameyas.title'),
           headerSearchBarOptions: searchBarOptions,
-          headerRight: () => (
-            <PressableScale
-              onPress={() => router.push('/jameya-members')}
-              accessibilityRole="button"
-              accessibilityLabel={t('jameyaMembers.title')}
-              hitSlop={spacing.sm}
-            >
-              <Ionicons name="people-outline" size={26} color={colors.primary} />
-            </PressableScale>
-          ),
         }}
       />
       <FlatList
@@ -88,11 +77,14 @@ function JameyasList() {
           <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={colors.textMuted} />
         }
         ListHeaderComponent={
-          <SegmentedControl
-            options={JAMEYA_STATUSES.map((value) => ({ value, label: t(`jameyas.status.${value}`) }))}
-            selected={status}
-            onSelect={setStatus}
-          />
+          <View style={{ gap: spacing.md }}>
+            <JameyaSectionTabs selected="jameyas" />
+            <SegmentedControl
+              options={JAMEYA_STATUSES.map((value) => ({ value, label: t(`jameyas.status.${value}`) }))}
+              selected={status}
+              onSelect={setStatus}
+            />
+          </View>
         }
         ListEmptyComponent={
           isPending ? (

@@ -923,6 +923,8 @@ const en = {
   jameyas: {
     title: 'Jameyas',
     newJameya: 'New jameya',
+    jameyasTab: 'Jameyas',
+    membersTab: 'Members',
     status: {
       ACTIVE: 'Active',
       COMPLETED: 'Completed',
@@ -2143,6 +2145,8 @@ const ar: typeof en = {
   jameyas: {
     title: 'الجمعيات',
     newJameya: 'جمعية جديدة',
+    jameyasTab: 'الجمعيات',
+    membersTab: 'الأعضاء',
     status: {
       ACTIVE: 'نشط',
       COMPLETED: 'مكتمل',
