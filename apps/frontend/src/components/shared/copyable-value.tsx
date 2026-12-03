@@ -21,14 +21,21 @@ export function CopyableValue({
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-md bg-background px-3 py-2 ring-1 ring-border">
-      <div className="min-w-0">
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-md bg-background px-3 py-2 ring-1 ring-border">
+      <div className="min-w-0 flex-1">
         <p className="text-xs text-muted-foreground">{label}</p>
         <p dir="ltr" className="truncate text-start font-mono text-sm font-medium">
           {value}
         </p>
       </div>
-      <Button type="button" variant="ghost" size="icon-sm" onClick={handleCopy} aria-label={copyLabel}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        className="shrink-0"
+        onClick={handleCopy}
+        aria-label={copyLabel}
+      >
         <Copy className="size-4" />
       </Button>
     </div>
