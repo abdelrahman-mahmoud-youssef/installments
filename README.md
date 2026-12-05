@@ -1,6 +1,6 @@
 # Installment SaaS
 
-Multi-tenant SaaS for managing installment contracts: customers, contracts with three installment-calculation methods, a recurrence engine, transaction-based payments, and daily Telegram reminders. The UI is bilingual (English / Arabic, with RTL support).
+Multi-tenant SaaS for managing installment contracts: customers, contracts with three installment-calculation methods, a recurrence engine, transaction-based payments, and daily reminders over Telegram and WhatsApp. The UI is Arabic by default (RTL), with English available from the language switcher.
 
 pnpm workspace monorepo:
 
@@ -59,8 +59,8 @@ Add Railway's managed **PostgreSQL** and **Redis** plugins to the project.
   - `ROOT_DOMAIN` — the production frontend domain, used to build public share-link/contract URLs (must match the frontend's `NEXT_PUBLIC_SITE_URL` below). Optional in dev, should be set in production if share links or reminders are used.
   - `STORAGE_PROVIDER` — `backblaze` (default) or `local`. If `backblaze` (or unset), `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET`, `B2_ENDPOINT` are **required** — the app fails env validation at boot without them. Use `local` only for quick throwaway deploys; Railway's filesystem isn't persistent, so uploaded files (receipts, logos, ID images) would be lost on redeploy.
   - `RESEND_API_KEY`, `RESEND_FROM_EMAIL` — optional, but required for forgot/reset-password emails to actually send; the sending domain must be verified in Resend.
-  - `TELEGRAM_BOT_TOKEN`, `REMINDER_HOUR` — optional (daily reminders)
-  - `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN` — optional; only needed if WhatsApp reminders/webhooks are enabled, in which case the live `<backend>/whatsapp/webhook` URL must also be registered with Meta.
+  - `TELEGRAM_BOT_TOKEN`, `REMINDER_HOUR` — optional (daily Telegram reminders)
+  - `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_WEBHOOK_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` — optional; only needed if WhatsApp reminders/webhooks are enabled, in which case the live `<backend>/whatsapp/webhook` URL must also be registered with Meta. Without `WHATSAPP_APP_SECRET` the webhook rejects every incoming message, because each request's `X-Hub-Signature-256` is checked against it.
 
 > The service only needs a reachable **`DATABASE_URL`**, `JWT_SECRET`, `TWO_FACTOR_ENCRYPTION_KEY`, and (unless `STORAGE_PROVIDER=local`) the four `B2_*` variables to boot and pass the `/health` check — `FRONTEND_URL` and Redis are otherwise optional (without Redis, the daily reminder job is skipped rather than crashing startup). If the health check still times out, check the deploy logs for a `prisma migrate deploy` / database-connection error, or an env validation error for a missing required variable.
   - `PORT` — injected by Railway automatically; the app binds `0.0.0.0:$PORT`.
