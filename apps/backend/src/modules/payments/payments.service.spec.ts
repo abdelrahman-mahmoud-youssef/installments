@@ -41,12 +41,11 @@ function createService(installments: FakeInstallment[]) {
 describe('PaymentsService.create', () => {
   const installments: FakeInstallment[] = [{ id: 'i1', sequence: 1, amount: 500, paidAmount: 0 }];
 
-  it('rejects a payment larger than the remaining balance without writing anything', async () => {
+  it('rejects a payment larger than the remaining balance without allocating anything', async () => {
     const { service, transaction } = createService(installments);
 
     await expect(service.create('tenant-1', { contractId: 'contract-1', amount: 800 })).rejects.toThrow(BadRequestException);
 
-    expect(transaction.payment.create).not.toHaveBeenCalled();
     expect(transaction.paymentAllocation.createMany).not.toHaveBeenCalled();
     expect(transaction.installment.update).not.toHaveBeenCalled();
   });
@@ -58,7 +57,7 @@ describe('PaymentsService.create', () => {
       'This contract has no remaining balance.',
     );
 
-    expect(transaction.payment.create).not.toHaveBeenCalled();
+    expect(transaction.paymentAllocation.createMany).not.toHaveBeenCalled();
   });
 
   it('accepts a payment that exactly settles the remaining balance', async () => {

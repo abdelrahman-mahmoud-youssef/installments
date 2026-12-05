@@ -130,3 +130,7 @@ export const JAMEYA_MAX_GRACE_DAYS = 60;
 export const JAMEYA_NAME_MAX_LENGTH = 60;
 
 export const JAMEYA_NOTE_MAX_LENGTH = 500;
+
+export const IDEMPOTENCY_KEY_HEADER = 'idempotency-key';
+
+export const IDEMPOTENCY_KEY_REUSED_ERROR_CODE = 'IDEMPOTENCY_KEY_REUSED';

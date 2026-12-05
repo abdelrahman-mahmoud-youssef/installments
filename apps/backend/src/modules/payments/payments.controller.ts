@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { Audit } from '../../common/decorators/audit.decorator';
 import { AuthenticatedUser, CurrentUser } from '../../common/decorators/current-user.decorator';
+import { IdempotencyKey } from '../../common/decorators/idempotency-key.decorator';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PaymentQueryDto } from './dto/payment-query.dto';
 import { buildViewablePaymentMethodWhere } from '../settings/wallet-access/wallet-access';
@@ -15,8 +16,17 @@ export class PaymentsController {
   @Post()
   @Audit('payment.create', 'Payment')
   @Access('contracts', AccessLevel.ACT)
-  create(@CurrentUser() user: AuthenticatedUser, @Body() createPaymentDto: CreatePaymentDto) {
-    return this.paymentsService.create(user.tenantId, createPaymentDto, buildViewablePaymentMethodWhere(user));
+  create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() createPaymentDto: CreatePaymentDto,
+    @IdempotencyKey(new ParseUUIDPipe({ optional: true })) idempotencyKey: string | undefined,
+  ) {
+    return this.paymentsService.create(
+      user.tenantId,
+      createPaymentDto,
+      buildViewablePaymentMethodWhere(user),
+      idempotencyKey,
+    );
   }
 
   @Get()

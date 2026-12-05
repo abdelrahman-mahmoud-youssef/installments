@@ -1,5 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { ContractStatus, InstallmentStatus, Prisma } from '@prisma/client';
+import { IDEMPOTENCY_KEY_REUSED_ERROR_CODE } from '../../common/constants';
 import {
   allocateManually,
   allocateOldestFirst,
@@ -11,8 +18,18 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { PaymentMethodLimitService } from '../settings/payment-method-limit.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PaymentQueryDto } from './dto/payment-query.dto';
+import { hashPaymentRequest } from './payment-request-hash';
 
 type PaymentDetail = Prisma.PaymentGetPayload<{ include: { allocations: true } }>;
+
+interface PaymentIdempotency {
+  idempotencyKey: string;
+  requestHash: string;
+}
+
+function isUniqueConstraintViolation(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+}
 
 @Injectable()
 export class PaymentsService {
@@ -25,6 +42,7 @@ export class PaymentsService {
     tenantId: string,
     createPaymentDto: CreatePaymentDto,
     selectablePaymentMethodWhere: Prisma.PaymentMethodWhereInput = { tenantId },
+    idempotencyKey?: string,
   ): Promise<PaymentDetail> {
     const contract = await this.prisma.contract.findFirst({
       where: { id: createPaymentDto.contractId, tenantId },
@@ -42,17 +60,57 @@ export class PaymentsService {
       }
     }
 
-    const paymentId = await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "Contract" WHERE "id" = ${createPaymentDto.contractId} AND "tenantId" = ${tenantId} FOR UPDATE`;
-      const outstandingInstallments = await tx.installment.findMany({
-        where: {
-          contractId: createPaymentDto.contractId,
-          status: { in: [InstallmentStatus.PENDING, InstallmentStatus.PARTIALLY_PAID] },
-        },
-        orderBy: { sequence: 'asc' },
-      });
+    const idempotency = idempotencyKey
+      ? { idempotencyKey, requestHash: hashPaymentRequest(createPaymentDto) }
+      : undefined;
 
-      const allocationResult = this.resolveAllocation(createPaymentDto, outstandingInstallments);
+    try {
+      return await this.recordPayment(tenantId, createPaymentDto, idempotency);
+    } catch (error) {
+      if (idempotency && isUniqueConstraintViolation(error)) {
+        return this.findReplayedPayment(tenantId, idempotency);
+      }
+      throw error;
+    }
+  }
+
+  private async recordPayment(
+    tenantId: string,
+    createPaymentDto: CreatePaymentDto,
+    idempotency: PaymentIdempotency | undefined,
+  ): Promise<PaymentDetail> {
+    const paymentId = await this.writePaymentWithAllocations(tenantId, createPaymentDto, idempotency);
+
+    if (createPaymentDto.paymentMethodId) {
+      void this.paymentMethodLimitService.checkAndAlert(tenantId, createPaymentDto.paymentMethodId);
+    }
+
+    return this.findOne(tenantId, paymentId);
+  }
+
+  private async findReplayedPayment(tenantId: string, idempotency: PaymentIdempotency): Promise<PaymentDetail> {
+    const originalPayment = await this.prisma.payment.findUniqueOrThrow({
+      where: { tenantId_idempotencyKey: { tenantId, idempotencyKey: idempotency.idempotencyKey } },
+      include: { allocations: true },
+    });
+    if (originalPayment.requestHash !== idempotency.requestHash) {
+      throw new UnprocessableEntityException({
+        statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+        error: 'Unprocessable Entity',
+        message: 'This idempotency key was already used for a different payment.',
+        code: IDEMPOTENCY_KEY_REUSED_ERROR_CODE,
+      });
+    }
+    return originalPayment;
+  }
+
+  private writePaymentWithAllocations(
+    tenantId: string,
+    createPaymentDto: CreatePaymentDto,
+    idempotency: PaymentIdempotency | undefined,
+  ): Promise<string> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Contract" WHERE "id" = ${createPaymentDto.contractId} AND "tenantId" = ${tenantId} FOR UPDATE`;
 
       const payment = await tx.payment.create({
         data: {
@@ -62,8 +120,19 @@ export class PaymentsService {
           amount: createPaymentDto.amount,
           paidAt: createPaymentDto.paidAt ? new Date(createPaymentDto.paidAt) : undefined,
           note: createPaymentDto.note,
+          ...idempotency,
         },
       });
+
+      const outstandingInstallments = await tx.installment.findMany({
+        where: {
+          contractId: createPaymentDto.contractId,
+          status: { in: [InstallmentStatus.PENDING, InstallmentStatus.PARTIALLY_PAID] },
+        },
+        orderBy: { sequence: 'asc' },
+      });
+
+      const allocationResult = this.resolveAllocation(createPaymentDto, outstandingInstallments);
 
       await tx.paymentAllocation.createMany({
         data: allocationResult.allocations.map((allocation) => ({
@@ -107,12 +176,6 @@ export class PaymentsService {
 
       return payment.id;
     });
-
-    if (createPaymentDto.paymentMethodId) {
-      void this.paymentMethodLimitService.checkAndAlert(tenantId, createPaymentDto.paymentMethodId);
-    }
-
-    return this.findOne(tenantId, paymentId);
   }
 
   async findAll(tenantId: string, query: PaymentQueryDto): Promise<PaginatedResult<PaymentDetail>> {
