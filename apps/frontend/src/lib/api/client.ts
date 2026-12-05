@@ -89,7 +89,7 @@ export function createApiClient({ basePath, loginPath }: ApiClientOptions) {
 
   return {
     get: <T>(path: string): Promise<T> => request<T>(path),
-    post: <T>(path: string, data?: unknown, headers?: HeadersInit): Promise<T> =>
+    post: <T>(path: string, data?: unknown, headers?: Record<string, string>): Promise<T> =>
       request<T>(path, { method: 'POST', body: data ? JSON.stringify(data) : undefined, headers }),
     patch: <T>(path: string, data?: unknown): Promise<T> =>
       request<T>(path, { method: 'PATCH', body: data ? JSON.stringify(data) : undefined }),
