@@ -133,4 +133,6 @@ export const JAMEYA_NOTE_MAX_LENGTH = 500;
 
 export const IDEMPOTENCY_KEY_HEADER = 'idempotency-key';
 
+export const IDEMPOTENT_REPLAYED_HEADER = 'idempotent-replayed';
+
 export const IDEMPOTENCY_KEY_REUSED_ERROR_CODE = 'IDEMPOTENCY_KEY_REUSED';

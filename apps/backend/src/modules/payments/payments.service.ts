@@ -22,6 +22,11 @@ import { hashPaymentRequest } from './payment-request-hash';
 
 type PaymentDetail = Prisma.PaymentGetPayload<{ include: { allocations: true } }>;
 
+export interface RecordedPayment {
+  payment: PaymentDetail;
+  replayed: boolean;
+}
+
 interface PaymentIdempotency {
   idempotencyKey: string;
   requestHash: string;
@@ -43,7 +48,7 @@ export class PaymentsService {
     createPaymentDto: CreatePaymentDto,
     selectablePaymentMethodWhere: Prisma.PaymentMethodWhereInput = { tenantId },
     idempotencyKey?: string,
-  ): Promise<PaymentDetail> {
+  ): Promise<RecordedPayment> {
     const contract = await this.prisma.contract.findFirst({
       where: { id: createPaymentDto.contractId, tenantId },
     });
@@ -65,10 +70,10 @@ export class PaymentsService {
       : undefined;
 
     try {
-      return await this.recordPayment(tenantId, createPaymentDto, idempotency);
+      return { payment: await this.recordPayment(tenantId, createPaymentDto, idempotency), replayed: false };
     } catch (error) {
       if (idempotency && isUniqueConstraintViolation(error)) {
-        return this.findReplayedPayment(tenantId, idempotency);
+        return { payment: await this.findReplayedPayment(tenantId, idempotency), replayed: true };
       }
       throw error;
     }
