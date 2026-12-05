@@ -11,6 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
 import { Public } from '../../common/decorators/public.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { WhatsappSignatureGuard } from './whatsapp-signature.guard';
@@ -42,7 +43,6 @@ interface WhatsappWebhookPayload {
 @Controller('whatsapp')
 export class WhatsappWebhookController {
   private readonly logger = new Logger(WhatsappWebhookController.name);
-  private readonly lastAutoReplyAt = new Map<string, number>();
 
   constructor(
     private readonly config: ConfigService,
@@ -74,7 +74,7 @@ export class WhatsappWebhookController {
       return { received: true };
     }
 
-    await this.prisma.whatsappMessage.createMany({
+    const newMessages = await this.prisma.whatsappMessage.createManyAndReturn({
       data: messages.map((message) => ({
         fromPhone: message.from,
         type: message.type,
@@ -82,9 +82,10 @@ export class WhatsappWebhookController {
         messageId: message.id,
       })),
       skipDuplicates: true,
+      select: { fromPhone: true },
     });
 
-    const senders = [...new Set(messages.map((message) => message.from))];
+    const senders = [...new Set(newMessages.map((message) => message.fromPhone))];
     await Promise.all(senders.map((from) => this.replyIfDue(from)));
 
     return { received: true };
@@ -101,16 +102,12 @@ export class WhatsappWebhookController {
   }
 
   private async replyIfDue(from: string): Promise<void> {
-    const now = Date.now();
-    const lastReplyAt = this.lastAutoReplyAt.get(from);
-    if (lastReplyAt && now - lastReplyAt < AUTO_REPLY_COOLDOWN_MS) {
-      return;
-    }
-    this.lastAutoReplyAt.set(from, now);
-
     const phoneNumberId = this.config.get<string>('WHATSAPP_PHONE_NUMBER_ID');
     const accessToken = this.config.get<string>('WHATSAPP_ACCESS_TOKEN');
     if (!phoneNumberId || !accessToken) {
+      return;
+    }
+    if (!(await this.claimAutoReply(from))) {
       return;
     }
 
@@ -120,6 +117,27 @@ export class WhatsappWebhookController {
       this.logger.error(
         `Could not send WhatsApp auto-reply: ${error instanceof Error ? error.message : 'unknown error'}`,
       );
+    }
+  }
+
+  private async claimAutoReply(phone: string): Promise<boolean> {
+    const now = new Date();
+    const cooldownStartedAt = new Date(now.getTime() - AUTO_REPLY_COOLDOWN_MS);
+    const { count } = await this.prisma.whatsappAutoReply.updateMany({
+      where: { phone, repliedAt: { lte: cooldownStartedAt } },
+      data: { repliedAt: now },
+    });
+    if (count === 1) {
+      return true;
+    }
+    try {
+      await this.prisma.whatsappAutoReply.create({ data: { phone, repliedAt: now } });
+      return true;
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return false;
+      }
+      throw error;
     }
   }
 }

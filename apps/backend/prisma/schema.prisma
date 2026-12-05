@@ -698,6 +698,11 @@ model WhatsappMessage {
   @@index([fromPhone, receivedAt])
 }
 
+model WhatsappAutoReply {
+  phone     String   @id
+  repliedAt DateTime
+}
+
 model StaffWalletGrant {
   userId          String
   paymentMethodId String

@@ -17,7 +17,7 @@ const payload = JSON.stringify({
 });
 
 async function createApp(configuredSecret: string | undefined) {
-  const prisma = { whatsappMessage: { createMany: jest.fn().mockResolvedValue({ count: 1 }) } };
+  const prisma = { whatsappMessage: { createManyAndReturn: jest.fn().mockResolvedValue([{ fromPhone: '201001234567' }]) } };
   const whatsapp = { sendTextMessage: jest.fn().mockResolvedValue(undefined) };
   const settings: Record<string, string | undefined> = {
     WHATSAPP_APP_SECRET: configuredSecret,
@@ -52,7 +52,7 @@ describe('WhatsappWebhookController POST /whatsapp/webhook', () => {
     const response = await post(url, payload, sign(payload));
 
     expect(response.status).toBe(200);
-    expect(prisma.whatsappMessage.createMany).toHaveBeenCalledTimes(1);
+    expect(prisma.whatsappMessage.createManyAndReturn).toHaveBeenCalledTimes(1);
     await app.close();
   });
 
@@ -62,7 +62,7 @@ describe('WhatsappWebhookController POST /whatsapp/webhook', () => {
     const response = await post(url, payload);
 
     expect(response.status).toBe(403);
-    expect(prisma.whatsappMessage.createMany).not.toHaveBeenCalled();
+    expect(prisma.whatsappMessage.createManyAndReturn).not.toHaveBeenCalled();
     await app.close();
   });
 
@@ -72,7 +72,7 @@ describe('WhatsappWebhookController POST /whatsapp/webhook', () => {
     const response = await post(url, payload, sign(payload, 'attacker-secret'));
 
     expect(response.status).toBe(403);
-    expect(prisma.whatsappMessage.createMany).not.toHaveBeenCalled();
+    expect(prisma.whatsappMessage.createManyAndReturn).not.toHaveBeenCalled();
     await app.close();
   });
 
@@ -82,7 +82,7 @@ describe('WhatsappWebhookController POST /whatsapp/webhook', () => {
     const response = await post(url, payload.replace('hello', 'forged'), sign(payload));
 
     expect(response.status).toBe(403);
-    expect(prisma.whatsappMessage.createMany).not.toHaveBeenCalled();
+    expect(prisma.whatsappMessage.createManyAndReturn).not.toHaveBeenCalled();
     await app.close();
   });
 
@@ -92,7 +92,7 @@ describe('WhatsappWebhookController POST /whatsapp/webhook', () => {
     const response = await post(url, payload, sign(payload));
 
     expect(response.status).toBe(403);
-    expect(prisma.whatsappMessage.createMany).not.toHaveBeenCalled();
+    expect(prisma.whatsappMessage.createManyAndReturn).not.toHaveBeenCalled();
     await app.close();
   });
 });
