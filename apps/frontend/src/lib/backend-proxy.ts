@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { IDEMPOTENCY_KEY_HEADER } from '@/lib/api/client';
 import { config } from '@/lib/config';
 
 export async function proxyToBackend(
@@ -19,12 +20,14 @@ export async function proxyToBackend(
 
   const targetUrl = `${config.backendUrl}/${pathSegments.join('/')}${request.nextUrl.search}`;
   const hasBody = request.method !== 'GET' && request.method !== 'DELETE';
+  const idempotencyKey = request.headers.get(IDEMPOTENCY_KEY_HEADER);
 
   const backendResponse = await fetch(targetUrl, {
     method: request.method,
     headers: {
       Authorization: `Bearer ${token}`,
       ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+      ...(idempotencyKey ? { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey } : {}),
     },
     body: hasBody ? await request.text() : undefined,
   });

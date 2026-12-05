@@ -19,7 +19,8 @@ export function usePayments(params: PaymentListParams) {
 export function useCreatePayment(contractId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: PaymentInput) => createPayment(contractId, input),
+    mutationFn: ({ input, idempotencyKey }: { input: PaymentInput; idempotencyKey: string }) =>
+      createPayment(contractId, input, idempotencyKey),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: paymentKeys.all });
       queryClient.invalidateQueries({ queryKey: contractKeys.detail(contractId) });

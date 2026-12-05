@@ -3,6 +3,8 @@ import { routes } from '@/lib/routes';
 const SUBSCRIPTION_INACTIVE_ERROR_CODE = 'SUBSCRIPTION_INACTIVE';
 const ACCESS_DENIED_ERROR_CODE = 'ACCESS_DENIED';
 
+export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
+
 export interface ApiErrorBody {
   statusCode: number;
   message: string | string[];
@@ -87,8 +89,8 @@ export function createApiClient({ basePath, loginPath }: ApiClientOptions) {
 
   return {
     get: <T>(path: string): Promise<T> => request<T>(path),
-    post: <T>(path: string, data?: unknown): Promise<T> =>
-      request<T>(path, { method: 'POST', body: data ? JSON.stringify(data) : undefined }),
+    post: <T>(path: string, data?: unknown, headers?: HeadersInit): Promise<T> =>
+      request<T>(path, { method: 'POST', body: data ? JSON.stringify(data) : undefined, headers }),
     patch: <T>(path: string, data?: unknown): Promise<T> =>
       request<T>(path, { method: 'PATCH', body: data ? JSON.stringify(data) : undefined }),
     put: <T>(path: string, data?: unknown): Promise<T> =>

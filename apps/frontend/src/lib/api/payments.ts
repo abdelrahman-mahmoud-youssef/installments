@@ -1,7 +1,7 @@
 import { toMinorUnits } from '@/lib/format';
 import { PaymentInput } from '@/lib/schemas/payment';
 import { ContractPayment } from './contracts';
-import { apiClient } from './client';
+import { apiClient, IDEMPOTENCY_KEY_HEADER } from './client';
 import { buildQuery, PaginatedResult } from './pagination';
 
 export interface PaymentListParams {
@@ -30,6 +30,12 @@ export function listPayments(params: PaymentListParams): Promise<PaginatedResult
   return apiClient.get(`payments${buildQuery(params)}`);
 }
 
-export function createPayment(contractId: string, input: PaymentInput): Promise<ContractPayment> {
-  return apiClient.post('payments', toCreatePaymentPayload(contractId, input));
+export function createPayment(
+  contractId: string,
+  input: PaymentInput,
+  idempotencyKey: string,
+): Promise<ContractPayment> {
+  return apiClient.post('payments', toCreatePaymentPayload(contractId, input), {
+    [IDEMPOTENCY_KEY_HEADER]: idempotencyKey,
+  });
 }

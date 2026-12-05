@@ -299,7 +299,7 @@ export default function ContractDetailPage() {
                       </Button>
                     }
                     outstandingInstallments={outstandingInstallments}
-                    onSubmit={(input) => createPayment.mutateAsync(input)}
+                    onSubmit={(input, idempotencyKey) => createPayment.mutateAsync({ input, idempotencyKey })}
                   />
                 )}
                 {canCancel && (

@@ -39,12 +39,13 @@ export function RecordPaymentDialog({
 }: {
   trigger: React.ReactElement;
   outstandingInstallments: Installment[];
-  onSubmit: (input: PaymentInput) => Promise<unknown>;
+  onSubmit: (input: PaymentInput, idempotencyKey: string) => Promise<unknown>;
 }) {
   const t = useTranslations('payments.dialog');
   const [open, setOpen] = useState(false);
   const [isManual, setIsManual] = useState(false);
   const [manualAmounts, setManualAmounts] = useState<Record<string, string>>({});
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const { canView } = useAccess();
   const { data: paymentMethods } = usePaymentMethods({ enabled: canView('wallets') });
   const activePaymentMethods = (paymentMethods ?? []).filter((method) => method.isActive);
@@ -79,7 +80,8 @@ export function RecordPaymentDialog({
       : undefined;
 
     try {
-      await onSubmit({ ...values, allocations });
+      await onSubmit({ ...values, allocations }, idempotencyKey);
+      setIdempotencyKey(crypto.randomUUID());
       toast.success(t('recorded'));
       setOpen(false);
       form.reset({ amount: undefined, paymentMethodId: '', paidAt: todayIso(), note: '' });
