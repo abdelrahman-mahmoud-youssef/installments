@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
-import { IDEMPOTENCY_KEY_HEADER } from '@/lib/api/client';
+import { IDEMPOTENCY_KEY_HEADER, IDEMPOTENT_REPLAYED_HEADER } from '@/lib/api/client';
 import { config } from '@/lib/config';
 
 export async function proxyToBackend(
@@ -34,8 +34,12 @@ export async function proxyToBackend(
 
   const responseBody = await backendResponse.text();
   const hasResponseBody = responseBody.length > 0 && backendResponse.status !== 204;
+  const replayed = backendResponse.headers.get(IDEMPOTENT_REPLAYED_HEADER);
   return new NextResponse(hasResponseBody ? responseBody : null, {
     status: backendResponse.status,
-    headers: { 'Content-Type': backendResponse.headers.get('Content-Type') ?? 'application/json' },
+    headers: {
+      'Content-Type': backendResponse.headers.get('Content-Type') ?? 'application/json',
+      ...(replayed ? { [IDEMPOTENT_REPLAYED_HEADER]: replayed } : {}),
+    },
   });
 }
