@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { DatePickerField } from '@/components/shared/date-picker-field';
@@ -29,6 +29,7 @@ import { usePaymentMethods } from '@/hooks/use-payment-methods';
 import { ApiError } from '@/lib/api/client';
 import { Installment } from '@/lib/api/contracts';
 import { toMinorUnits, toMajorUnits, todayIso } from '@/lib/format';
+import { IdempotentAttempt, resolveIdempotentAttempt } from '@/lib/idempotent-attempt';
 import { cn } from '@/lib/utils';
 import { PaymentInput, paymentSchema } from '@/lib/schemas/payment';
 
@@ -45,7 +46,7 @@ export function RecordPaymentDialog({
   const [open, setOpen] = useState(false);
   const [isManual, setIsManual] = useState(false);
   const [manualAmounts, setManualAmounts] = useState<Record<string, string>>({});
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const unconfirmedAttempt = useRef<IdempotentAttempt | null>(null);
   const { canView } = useAccess();
   const { data: paymentMethods } = usePaymentMethods({ enabled: canView('wallets') });
   const activePaymentMethods = (paymentMethods ?? []).filter((method) => method.isActive);
@@ -79,9 +80,13 @@ export function RecordPaymentDialog({
           .map(([installmentId, amount]) => ({ installmentId, amount: Number(amount) }))
       : undefined;
 
+    const input = { ...values, allocations };
+    const attempt = resolveIdempotentAttempt(unconfirmedAttempt.current, input);
+    unconfirmedAttempt.current = attempt;
+
     try {
-      await onSubmit({ ...values, allocations }, idempotencyKey);
-      setIdempotencyKey(crypto.randomUUID());
+      await onSubmit(input, attempt.key);
+      unconfirmedAttempt.current = null;
       toast.success(t('recorded'));
       setOpen(false);
       form.reset({ amount: undefined, paymentMethodId: '', paidAt: todayIso(), note: '' });
