@@ -13,6 +13,8 @@ import { AppState } from 'react-native';
 import {
   AccessAction,
   AccessModule,
+  changePassword as requestPasswordChange,
+  ChangePasswordInput,
   CurrentUser,
   DeleteAccountInput,
   deleteAccount as requestAccountDeletion,
@@ -71,6 +73,7 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<SignInResult>;
   register: (input: RegisterInput) => Promise<void>;
   completeTwoFactor: (challengeToken: string, code: string) => Promise<void>;
+  changePassword: (input: ChangePasswordInput) => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: (input: DeleteAccountInput) => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -236,6 +239,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [adoptToken],
   );
 
+  const changePassword = useCallback(
+    async (input: ChangePasswordInput) => {
+      const result = await requestPasswordChange(input);
+      await adoptToken(result.accessToken);
+    },
+    [adoptToken],
+  );
+
   const signOut = useCallback(async () => {
     await unregisterFromPush();
     await clearSession();
@@ -274,6 +285,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       register: registerAccount,
       completeTwoFactor,
+      changePassword,
       signOut,
       deleteAccount,
       refreshUser,
@@ -288,6 +300,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       registerAccount,
       completeTwoFactor,
+      changePassword,
       signOut,
       deleteAccount,
       refreshUser,
