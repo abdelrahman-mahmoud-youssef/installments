@@ -79,6 +79,19 @@ describe('allocateManually', () => {
     expect(result.unallocatedAmount).toBe(0);
   });
 
+  it('throws when the same installment appears twice, even if each part fits its balance', () => {
+    expect(() =>
+      allocateManually(
+        1_000,
+        [
+          { installmentId: 'i1', amount: 600 },
+          { installmentId: 'i1', amount: 400 },
+        ],
+        outstanding,
+      ),
+    ).toThrow('appears more than once');
+  });
+
   it('throws when the manual allocations do not add up to the payment amount', () => {
     expect(() =>
       allocateManually(600, [{ installmentId: 'i1', amount: 400 }], outstanding),
