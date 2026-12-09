@@ -17,7 +17,6 @@ import { listAuditLogs } from '@/api/audit';
 import {
   AccessProfile,
   ChangePasswordInput,
-  changePassword,
   disableTwoFactor,
   enableTwoFactor,
   setupTwoFactor,
@@ -41,6 +40,7 @@ import {
   UpdateJameyaInput,
 } from '@/api/jameyas';
 import { PaginatedResult } from '@/api/client';
+import { useAuth } from '@/auth/auth-context';
 import {
   CounterpartyHistoryParams,
   CounterpartyListParams,
@@ -761,6 +761,7 @@ export function useSendTelegramTestMessage() {
 }
 
 export function useChangePassword() {
+  const { changePassword } = useAuth();
   return useMutation({ mutationFn: (input: ChangePasswordInput) => changePassword(input) });
 }
 

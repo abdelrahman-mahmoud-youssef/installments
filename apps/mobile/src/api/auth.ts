@@ -107,7 +107,7 @@ export function getMe(): Promise<CurrentUser> {
   return apiClient.get('auth/me');
 }
 
-export function changePassword(input: ChangePasswordInput): Promise<void> {
+export function changePassword(input: ChangePasswordInput): Promise<{ accessToken: string }> {
   return apiClient.patch('auth/password', input);
 }
 
