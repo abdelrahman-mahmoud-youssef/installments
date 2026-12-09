@@ -32,6 +32,8 @@ interface PaymentIdempotency {
   requestHash: string;
 }
 
+export type SameTransactionStep = (tx: Prisma.TransactionClient) => Promise<void>;
+
 function isUniqueConstraintViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
@@ -49,21 +51,7 @@ export class PaymentsService {
     selectablePaymentMethodWhere: Prisma.PaymentMethodWhereInput = { tenantId },
     idempotencyKey?: string,
   ): Promise<RecordedPayment> {
-    const contract = await this.prisma.contract.findFirst({
-      where: { id: createPaymentDto.contractId, tenantId },
-    });
-    if (!contract) {
-      throw new NotFoundException('Contract not found.');
-    }
-
-    if (createPaymentDto.paymentMethodId) {
-      const paymentMethod = await this.prisma.paymentMethod.findFirst({
-        where: { id: createPaymentDto.paymentMethodId, isActive: true, ...selectablePaymentMethodWhere },
-      });
-      if (!paymentMethod) {
-        throw new NotFoundException('Payment method not found.');
-      }
-    }
+    await this.assertPaymentTargetsExist(tenantId, createPaymentDto, selectablePaymentMethodWhere);
 
     const idempotency = idempotencyKey
       ? { idempotencyKey, requestHash: hashPaymentRequest(createPaymentDto) }
@@ -79,12 +67,51 @@ export class PaymentsService {
     }
   }
 
+  async createAlongside(
+    tenantId: string,
+    createPaymentDto: CreatePaymentDto,
+    runInSameTransaction: SameTransactionStep,
+  ): Promise<PaymentDetail> {
+    await this.assertPaymentTargetsExist(tenantId, createPaymentDto, { tenantId });
+    return this.recordPayment(tenantId, createPaymentDto, undefined, runInSameTransaction);
+  }
+
+  private async assertPaymentTargetsExist(
+    tenantId: string,
+    createPaymentDto: CreatePaymentDto,
+    selectablePaymentMethodWhere: Prisma.PaymentMethodWhereInput,
+  ): Promise<void> {
+    const contract = await this.prisma.contract.findFirst({
+      where: { id: createPaymentDto.contractId, tenantId },
+      select: { id: true },
+    });
+    if (!contract) {
+      throw new NotFoundException('Contract not found.');
+    }
+
+    if (createPaymentDto.paymentMethodId) {
+      const paymentMethod = await this.prisma.paymentMethod.findFirst({
+        where: { id: createPaymentDto.paymentMethodId, isActive: true, ...selectablePaymentMethodWhere },
+        select: { id: true },
+      });
+      if (!paymentMethod) {
+        throw new NotFoundException('Payment method not found.');
+      }
+    }
+  }
+
   private async recordPayment(
     tenantId: string,
     createPaymentDto: CreatePaymentDto,
     idempotency: PaymentIdempotency | undefined,
+    runInSameTransaction?: SameTransactionStep,
   ): Promise<PaymentDetail> {
-    const paymentId = await this.writePaymentWithAllocations(tenantId, createPaymentDto, idempotency);
+    const paymentId = await this.writePaymentWithAllocations(
+      tenantId,
+      createPaymentDto,
+      idempotency,
+      runInSameTransaction,
+    );
 
     if (createPaymentDto.paymentMethodId) {
       void this.paymentMethodLimitService.checkAndAlert(tenantId, createPaymentDto.paymentMethodId);
@@ -113,8 +140,10 @@ export class PaymentsService {
     tenantId: string,
     createPaymentDto: CreatePaymentDto,
     idempotency: PaymentIdempotency | undefined,
+    runInSameTransaction: SameTransactionStep | undefined,
   ): Promise<string> {
     return this.prisma.$transaction(async (tx) => {
+      await runInSameTransaction?.(tx);
       await tx.$queryRaw`SELECT "id" FROM "Contract" WHERE "id" = ${createPaymentDto.contractId} AND "tenantId" = ${tenantId} FOR UPDATE`;
 
       const payment = await tx.payment.create({
