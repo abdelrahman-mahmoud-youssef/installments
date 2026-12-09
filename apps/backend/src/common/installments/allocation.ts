@@ -72,9 +72,14 @@ export function allocateManually(
   const installmentsById = new Map(
     outstandingInstallments.map((installment) => [installment.id, installment]),
   );
+  const allocatedInstallmentIds = new Set<string>();
   let totalManualAmount = 0;
 
   for (const manualAllocation of manualAllocations) {
+    if (allocatedInstallmentIds.has(manualAllocation.installmentId)) {
+      throw new Error(`Installment ${manualAllocation.installmentId} appears more than once in this payment.`);
+    }
+    allocatedInstallmentIds.add(manualAllocation.installmentId);
     const installment = installmentsById.get(manualAllocation.installmentId);
     if (!installment) {
       throw new Error(
