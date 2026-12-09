@@ -302,9 +302,16 @@ describe('Staff access', () => {
     await expectDenied(await request(shop.staffToken, 'GET', '/contracts'));
   });
 
-  it('never lets staff manage staff', async () => {
+  it('never lets staff manage staff, and marks each refusal as access denied', async () => {
     const shop = await createShop();
-    expect((await request(shop.staffToken, 'GET', '/staff')).status).toBe(403);
-    expect((await request(shop.staffToken, 'PUT', `/staff/${shop.staffId}/access`, PRESET_ACCESS.full)).status).toBe(403);
+    await expectDenied(await request(shop.staffToken, 'GET', '/staff'));
+    await expectDenied(await request(shop.staffToken, 'PUT', `/staff/${shop.staffId}/access`, PRESET_ACCESS.full));
+    await expectDenied(
+      await request(shop.staffToken, 'POST', '/staff', {
+        name: 'Second staff',
+        email: `second-${shop.staffId}@example.com`,
+        password: 'temporary-password',
+      }),
+    );
   });
 });

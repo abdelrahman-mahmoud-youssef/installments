@@ -1,7 +1,7 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AccessLevel, CustomerKind, Role } from '@prisma/client';
-import { ACCESS_DENIED_ERROR_CODE } from '../../common/constants';
+import { accessDenied } from '../../common/access-denied';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -19,15 +19,6 @@ interface AccessRequest {
   params: Record<string, string | undefined>;
   query: Record<string, unknown>;
   body: unknown;
-}
-
-export function accessDenied(): ForbiddenException {
-  return new ForbiddenException({
-    statusCode: 403,
-    error: 'Forbidden',
-    message: 'You do not have access to this.',
-    code: ACCESS_DENIED_ERROR_CODE,
-  });
 }
 
 function meetsRequirement(profile: StaffAccessProfile, requirement: AccessRequirement): boolean {

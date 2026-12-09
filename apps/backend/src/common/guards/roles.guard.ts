@@ -1,6 +1,7 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Role } from '@prisma/client';
+import { accessDenied } from '../access-denied';
 import { AuthenticatedUser } from '../decorators/current-user.decorator';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 
@@ -19,7 +20,7 @@ export class RolesGuard implements CanActivate {
 
     const { user } = context.switchToHttp().getRequest<{ user: AuthenticatedUser }>();
     if (!requiredRoles.includes(user.role)) {
-      throw new ForbiddenException('You do not have permission to perform this action.');
+      throw accessDenied('You do not have permission to perform this action.');
     }
     return true;
   }
