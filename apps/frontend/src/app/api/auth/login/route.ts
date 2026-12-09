@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { config } from '@/lib/config';
-import { setAuthCookie } from '@/lib/set-auth-cookie';
+import { respondToSignIn } from '@/lib/sign-in-response';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const body = await request.text();
@@ -11,18 +11,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     body,
   });
 
-  const data: unknown = await backendResponse.json();
-
-  if (!backendResponse.ok) {
-    return NextResponse.json(data, { status: backendResponse.status });
-  }
-
-  if ('requiresTwoFactor' in (data as object)) {
-    return NextResponse.json(data);
-  }
-
-  const { accessToken } = data as { accessToken: string };
-  await setAuthCookie(accessToken);
-
-  return NextResponse.json({ success: true });
+  return respondToSignIn(backendResponse);
 }
