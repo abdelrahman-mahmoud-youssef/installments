@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { config } from '@/lib/config';
-import { setAuthCookie } from '@/lib/set-auth-cookie';
+import { respondToSignIn } from '@/lib/sign-in-response';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const payload = (await request.json()) as Record<string, unknown>;
@@ -12,16 +12,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     body: JSON.stringify(referralCode ? { ...payload, referralCode } : payload),
   });
 
-  const data: unknown = await backendResponse.json();
-
-  if (!backendResponse.ok) {
-    return NextResponse.json(data, { status: backendResponse.status });
+  const response = await respondToSignIn(backendResponse);
+  if (response.ok) {
+    response.cookies.delete(config.referralCookieName);
   }
-
-  const { accessToken } = data as { accessToken: string };
-  await setAuthCookie(accessToken);
-
-  const response = NextResponse.json({ success: true });
-  response.cookies.delete(config.referralCookieName);
   return response;
 }

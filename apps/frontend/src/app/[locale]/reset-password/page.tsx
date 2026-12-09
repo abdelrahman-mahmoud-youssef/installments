@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { FormServerError } from '@/components/auth/form-server-error';
+import { TwoFactorStep } from '@/components/auth/two-factor-step';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -30,10 +31,12 @@ export default function ResetPasswordPage() {
 
 function ResetPasswordForm() {
   const t = useTranslations('auth.resetPassword');
+  const tLogin = useTranslations('auth.login');
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
   const [serverError, setServerError] = useState<string | null>(null);
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
 
   const form = useForm<ResetPasswordInput>({
     resolver: zodResolver(resetPasswordSchema),
@@ -46,12 +49,29 @@ function ResetPasswordForm() {
     }
     setServerError(null);
     try {
-      await resetPassword({ token, newPassword: values.newPassword });
-      router.push(routes.dashboard);
-      router.refresh();
+      const result = await resetPassword({ token, newPassword: values.newPassword });
+      if ('requiresTwoFactor' in result) {
+        setChallengeToken(result.challengeToken);
+        return;
+      }
+      goToDashboard();
     } catch (error) {
       setServerError(error instanceof ApiError ? error.message : t('genericError'));
     }
+  }
+
+  function goToDashboard() {
+    router.push(routes.dashboard);
+    router.refresh();
+  }
+
+  if (challengeToken) {
+    return (
+      <div className="space-y-8">
+        <AuthHeader title={tLogin('twoFactorTitle')} description={tLogin('twoFactorDescription')} />
+        <TwoFactorStep challengeToken={challengeToken} onVerified={goToDashboard} />
+      </div>
+    );
   }
 
   return (
