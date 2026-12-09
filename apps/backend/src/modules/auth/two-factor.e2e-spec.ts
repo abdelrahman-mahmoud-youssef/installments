@@ -5,7 +5,7 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { Test } from '@nestjs/testing';
 import { Role } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { authenticator } from 'otplib';
 import { encrypt } from '../../common/crypto';
 import { hashPassword } from '../../common/password';
@@ -57,7 +57,7 @@ describe('two-factor authentication', () => {
         AccountDeletionService,
         UsersService,
         JwtStrategy,
-        { provide: MailService, useValue: { send: jest.fn() } },
+        { provide: MailService, useValue: { sendEmail: jest.fn() } },
         { provide: APP_GUARD, useClass: JwtAuthGuard },
       ],
     }).compile();
@@ -116,6 +116,30 @@ describe('two-factor authentication', () => {
   function sessionFor(owner: OwnerFixture): Promise<string> {
     return jwt.signAsync({ sub: owner.userId, tenantId: owner.tenantId, role: Role.ADMIN, email: owner.email });
   }
+
+  async function createResetToken(userId: string): Promise<string> {
+    const rawToken = randomBytes(32).toString('hex');
+    await prisma.passwordResetToken.create({
+      data: {
+        userId,
+        tokenHash: createHash('sha256').update(rawToken).digest('hex'),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    return rawToken;
+  }
+
+  it('asks for a two-factor code after a password reset instead of signing in', async () => {
+    const owner = await createOwnerWithTwoFactor();
+    const token = await createResetToken(owner.userId);
+
+    const reset = await post('/auth/reset-password', { token, newPassword: 'a-brand-new-password' });
+
+    expect(reset.status).toBe(200);
+    const body = (await reset.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ requiresTwoFactor: true });
+    expect(body).not.toHaveProperty('accessToken');
+  });
 
   it('refuses setup while two-factor authentication is on and keeps the current secret working', async () => {
     const owner = await createOwnerWithTwoFactor();

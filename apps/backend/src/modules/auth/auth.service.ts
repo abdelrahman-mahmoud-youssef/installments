@@ -201,15 +201,18 @@ export class AuthService {
       throw new UnauthorizedException(DEACTIVATED_ACCOUNT_MESSAGE);
     }
 
-    if (user.twoFactorEnabled) {
-      const payload: TwoFactorChallengePayload = { sub: user.id, purpose: 'two_factor_challenge' };
-      const challengeToken = await this.jwtService.signAsync(payload, {
-        expiresIn: TWO_FACTOR_CHALLENGE_EXPIRY,
-      });
-      return { requiresTwoFactor: true, challengeToken };
-    }
+    return this.completeSignIn(user);
+  }
 
-    return this.issueToken(user);
+  private async completeSignIn(user: User): Promise<LoginResult> {
+    if (!user.twoFactorEnabled) {
+      return this.issueToken(user);
+    }
+    const payload: TwoFactorChallengePayload = { sub: user.id, purpose: 'two_factor_challenge' };
+    const challengeToken = await this.jwtService.signAsync(payload, {
+      expiresIn: TWO_FACTOR_CHALLENGE_EXPIRY,
+    });
+    return { requiresTwoFactor: true, challengeToken };
   }
 
   async verifyTwoFactorChallenge(dto: VerifyTwoFactorDto): Promise<LoginSuccess> {
@@ -299,7 +302,7 @@ export class AuthService {
     await this.sendEmailQuietly(user.email, email);
   }
 
-  async resetPassword(dto: ResetPasswordDto): Promise<LoginSuccess> {
+  async resetPassword(dto: ResetPasswordDto): Promise<LoginResult> {
     const resetToken = await this.prisma.passwordResetToken.findUnique({
       where: { tokenHash: this.hashResetToken(dto.token) },
     });
@@ -325,7 +328,7 @@ export class AuthService {
     const email = buildPasswordChangedEmail({ name: user.name, logoUrl: this.logoUrl(), appName: APP_NAME });
     await this.sendEmailQuietly(user.email, email);
 
-    return this.issueToken(user);
+    return this.completeSignIn(user);
   }
 
   async setupTwoFactor(userId: string, email: string): Promise<SetupTwoFactorResult> {
