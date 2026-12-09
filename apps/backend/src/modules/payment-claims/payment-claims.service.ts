@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InstallmentStatus, Prisma, PaymentClaimStatus } from '@prisma/client';
 import { buildPaginatedResult, PaginatedResult } from '../../common/pagination/paginated-result.interface';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -14,6 +14,29 @@ const CLAIM_INCLUDE = {
 } satisfies Prisma.PaymentClaimInclude;
 
 type PaymentClaimDetail = Prisma.PaymentClaimGetPayload<{ include: typeof CLAIM_INCLUDE }>;
+
+const ALREADY_REVIEWED_MESSAGE = 'This claim has already been reviewed.';
+
+function assertPending(claim: { status: PaymentClaimStatus }): void {
+  if (claim.status !== PaymentClaimStatus.PENDING) {
+    throw new ConflictException(ALREADY_REVIEWED_MESSAGE);
+  }
+}
+
+async function markReviewed(
+  client: Prisma.TransactionClient,
+  tenantId: string,
+  id: string,
+  data: Prisma.PaymentClaimUncheckedUpdateManyInput,
+): Promise<void> {
+  const { count } = await client.paymentClaim.updateMany({
+    where: { id, tenantId, status: PaymentClaimStatus.PENDING },
+    data,
+  });
+  if (count === 0) {
+    throw new ConflictException(ALREADY_REVIEWED_MESSAGE);
+  }
+}
 
 @Injectable()
 export class PaymentClaimsService {
@@ -49,9 +72,7 @@ export class PaymentClaimsService {
     dto: ApproveClaimDto,
   ): Promise<PaymentClaimDetail> {
     const claim = await this.findOwned(tenantId, id);
-    if (claim.status !== PaymentClaimStatus.PENDING) {
-      throw new BadRequestException('This claim has already been reviewed.');
-    }
+    assertPending(claim);
     if (
       claim.installment &&
       claim.installment.status !== InstallmentStatus.PENDING &&
@@ -62,25 +83,25 @@ export class PaymentClaimsService {
 
     const finalAmount = dto.amount ?? claim.amount;
 
-    await this.paymentsService.create(tenantId, {
-      contractId: claim.contractId,
-      amount: finalAmount,
-      paymentMethodId: claim.paymentMethodId,
-      note: `Approved payment claim #${claim.id}`,
-      ...(claim.installmentId && {
-        allocations: [{ installmentId: claim.installmentId, amount: finalAmount }],
-      }),
-    });
-
-    await this.prisma.paymentClaim.update({
-      where: { id: claim.id },
-      data: {
+    await this.paymentsService.createAlongside(
+      tenantId,
+      {
+        contractId: claim.contractId,
         amount: finalAmount,
-        status: PaymentClaimStatus.APPROVED,
-        reviewedByUserId: reviewerUserId,
-        reviewedAt: new Date(),
+        paymentMethodId: claim.paymentMethodId,
+        note: `Approved payment claim #${claim.id}`,
+        ...(claim.installmentId && {
+          allocations: [{ installmentId: claim.installmentId, amount: finalAmount }],
+        }),
       },
-    });
+      (tx) =>
+        markReviewed(tx, tenantId, claim.id, {
+          amount: finalAmount,
+          status: PaymentClaimStatus.APPROVED,
+          reviewedByUserId: reviewerUserId,
+          reviewedAt: new Date(),
+        }),
+    );
 
     return this.findOwned(tenantId, id);
   }
@@ -92,18 +113,13 @@ export class PaymentClaimsService {
     dto: DeclineClaimDto,
   ): Promise<PaymentClaimDetail> {
     const claim = await this.findOwned(tenantId, id);
-    if (claim.status !== PaymentClaimStatus.PENDING) {
-      throw new BadRequestException('This claim has already been reviewed.');
-    }
+    assertPending(claim);
 
-    await this.prisma.paymentClaim.update({
-      where: { id: claim.id },
-      data: {
-        status: PaymentClaimStatus.DECLINED,
-        declineReason: dto.reason,
-        reviewedByUserId: reviewerUserId,
-        reviewedAt: new Date(),
-      },
+    await markReviewed(this.prisma, tenantId, claim.id, {
+      status: PaymentClaimStatus.DECLINED,
+      declineReason: dto.reason,
+      reviewedByUserId: reviewerUserId,
+      reviewedAt: new Date(),
     });
 
     return this.findOwned(tenantId, id);
