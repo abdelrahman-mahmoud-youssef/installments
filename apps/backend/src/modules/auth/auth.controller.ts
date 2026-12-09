@@ -20,7 +20,6 @@ import {
   CurrentUserResponse,
   EnableTwoFactorResult,
   LoginResult,
-  LoginSuccess,
   SetupTwoFactorResult,
 } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -71,7 +70,7 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
-  resetPassword(@Body() dto: ResetPasswordDto): Promise<LoginSuccess> {
+  resetPassword(@Body() dto: ResetPasswordDto): Promise<LoginResult> {
     return this.authService.resetPassword(dto);
   }
 
