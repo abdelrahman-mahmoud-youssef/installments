@@ -83,8 +83,8 @@ export function getMe(): Promise<CurrentUser> {
   return apiClient.get('auth/me');
 }
 
-export function changePassword(payload: ChangePasswordPayload): Promise<void> {
-  return apiClient.patch('auth/password', payload);
+export async function changePassword(payload: ChangePasswordPayload): Promise<void> {
+  await postJson<LoginResponse>('/api/auth/change-password', payload);
 }
 
 export async function forgotPassword(email: string): Promise<void> {
