@@ -6,6 +6,7 @@ export interface JwtPayload {
   role: Role;
   email: string;
   name: string;
+  sessionVersion?: number;
 }
 
 export interface TwoFactorChallengePayload {

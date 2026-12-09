@@ -265,7 +265,7 @@ export class AuthService {
     return this.issueToken(user);
   }
 
-  async changePassword(userId: string, dto: ChangePasswordDto): Promise<void> {
+  async changePassword(userId: string, dto: ChangePasswordDto): Promise<LoginSuccess> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     const isCurrentPasswordValid = await verifyPassword(dto.currentPassword, user.passwordHash);
     if (!isCurrentPasswordValid) {
@@ -273,7 +273,11 @@ export class AuthService {
     }
 
     const passwordHash = await hashPassword(dto.newPassword);
-    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+    });
+    return this.issueToken(updatedUser);
   }
 
   async forgotPassword(dto: ForgotPasswordDto): Promise<void> {
@@ -321,7 +325,7 @@ export class AuthService {
       }),
       this.prisma.user.update({
         where: { id: resetToken.userId },
-        data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null },
+        data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null, sessionVersion: { increment: 1 } },
       }),
     ]);
 
@@ -470,6 +474,7 @@ export class AuthService {
       role: user.role,
       email: user.email,
       name: user.name,
+      sessionVersion: user.sessionVersion,
     };
     return { accessToken: await this.jwtService.signAsync(payload) };
   }
