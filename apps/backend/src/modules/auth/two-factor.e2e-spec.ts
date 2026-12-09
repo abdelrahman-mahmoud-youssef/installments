@@ -129,4 +129,18 @@ describe('two-factor authentication', () => {
     expect(verify.status).toBe(200);
   });
 
+  it('accepts a backup code only once when it is sent twice at the same time', async () => {
+    const owner = await createOwnerWithTwoFactor();
+    const [firstChallenge, secondChallenge] = await Promise.all([
+      startChallenge(owner.email),
+      startChallenge(owner.email),
+    ]);
+
+    const responses = await Promise.all([
+      post('/auth/2fa/verify', { challengeToken: firstChallenge, code: BACKUP_CODE }),
+      post('/auth/2fa/verify', { challengeToken: secondChallenge, code: BACKUP_CODE }),
+    ]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 400]);
+  });
 });

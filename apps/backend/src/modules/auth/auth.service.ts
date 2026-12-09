@@ -404,11 +404,11 @@ export class AuthService {
       return { valid: false };
     }
 
-    await this.prisma.twoFactorBackupCode.update({
-      where: { id: backupCodes[matchIndex].id },
+    const { count } = await this.prisma.twoFactorBackupCode.updateMany({
+      where: { id: backupCodes[matchIndex].id, usedAt: null },
       data: { usedAt: new Date() },
     });
-    return { valid: true };
+    return { valid: count === 1 };
   }
 
   private async registerFailedLogin(user: User): Promise<void> {
