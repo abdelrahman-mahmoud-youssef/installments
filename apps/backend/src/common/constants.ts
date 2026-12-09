@@ -101,6 +101,8 @@ export const CUSTOMER_IN_USE_ERROR_CODE = 'CUSTOMER_IN_USE';
 
 export const ACCESS_DENIED_ERROR_CODE = 'ACCESS_DENIED';
 
+export const SESSION_ENDED_MESSAGE = 'Your session has ended. Please sign in again.';
+
 export const APP_VERSION_HEADER = 'x-app-version';
 
 export const UPGRADE_REQUIRED_ERROR_CODE = 'UPGRADE_REQUIRED';

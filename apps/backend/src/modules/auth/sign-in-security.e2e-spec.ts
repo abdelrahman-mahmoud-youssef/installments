@@ -32,7 +32,7 @@ interface OwnerFixture {
   secret: string;
 }
 
-describe('two-factor authentication', () => {
+describe('sign-in security', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let jwt: JwtService;
@@ -99,12 +99,23 @@ describe('two-factor authentication', () => {
     return { userId: owner.id, tenantId: tenant.id, email: owner.email, secret };
   }
 
-  function post(path: string, body: unknown, token?: string): Promise<Response> {
+  function send(method: string, path: string, body?: unknown, token?: string): Promise<Response> {
     return fetch(`${baseUrl}${path}`, {
-      method: 'POST',
+      method,
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify(body),
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
+  }
+
+  function post(path: string, body: unknown, token?: string): Promise<Response> {
+    return send('POST', path, body, token);
+  }
+
+  async function signInWithCode(owner: OwnerFixture): Promise<string> {
+    const challengeToken = await startChallenge(owner.email);
+    const response = await post('/auth/2fa/verify', { challengeToken, code: authenticator.generate(owner.secret) });
+    const { accessToken } = (await response.json()) as { accessToken: string };
+    return accessToken;
   }
 
   async function startChallenge(email: string): Promise<string> {
@@ -166,5 +177,42 @@ describe('two-factor authentication', () => {
     ]);
 
     expect(responses.map((response) => response.status).sort()).toEqual([200, 400]);
+  });
+
+  it('ends every other session when the password changes and keeps the caller signed in', async () => {
+    const owner = await createOwnerWithTwoFactor();
+    const otherSession = await signInWithCode(owner);
+    const currentSession = await signInWithCode(owner);
+
+    const change = await send(
+      'PATCH',
+      '/auth/password',
+      { currentPassword: PASSWORD, newPassword: 'a-brand-new-password' },
+      currentSession,
+    );
+
+    expect(change.status).toBe(200);
+    const { accessToken: renewedSession } = (await change.json()) as { accessToken: string };
+    expect((await send('GET', '/auth/me', undefined, otherSession)).status).toBe(401);
+    expect((await send('GET', '/auth/me', undefined, currentSession)).status).toBe(401);
+    expect((await send('GET', '/auth/me', undefined, renewedSession)).status).toBe(200);
+  });
+
+  it('ends every session when the password is reset', async () => {
+    const owner = await createOwnerWithTwoFactor();
+    const session = await signInWithCode(owner);
+    const token = await createResetToken(owner.userId);
+
+    await post('/auth/reset-password', { token, newPassword: 'a-brand-new-password' });
+
+    expect((await send('GET', '/auth/me', undefined, session)).status).toBe(401);
+  });
+
+  it('accepts a session issued before session versions existed', async () => {
+    const owner = await createOwnerWithTwoFactor();
+
+    const response = await send('GET', '/auth/me', undefined, await sessionFor(owner));
+
+    expect(response.status).toBe(200);
   });
 });

@@ -3,7 +3,7 @@ import { AccessLevel, Role, WalletAccess } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { DEACTIVATED_ACCOUNT_MESSAGE } from '../../common/constants';
+import { DEACTIVATED_ACCOUNT_MESSAGE, SESSION_ENDED_MESSAGE } from '../../common/constants';
 import { AuthenticatedUser } from '../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -37,6 +37,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       where: { id: payload.sub },
       select: {
         isActive: true,
+        sessionVersion: true,
         walletAccess: true,
         staffAccess: true,
         tenant: { select: { subscriptionExpiresOn: true, jameyaEnabled: true } },
@@ -44,6 +45,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
     if (!user || !user.isActive) {
       throw new UnauthorizedException(DEACTIVATED_ACCOUNT_MESSAGE);
+    }
+    if ((payload.sessionVersion ?? 0) !== user.sessionVersion) {
+      throw new UnauthorizedException(SESSION_ENDED_MESSAGE);
     }
     const access = withShopFeatures(
       payload.role === Role.ADMIN ? ADMIN_ACCESS : user.staffAccess ? toAccessProfile(user.staffAccess) : NO_ACCESS,

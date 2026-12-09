@@ -20,6 +20,7 @@ import {
   CurrentUserResponse,
   EnableTwoFactorResult,
   LoginResult,
+  LoginSuccess,
   SetupTwoFactorResult,
 } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -83,11 +84,11 @@ export class AuthController {
   }
 
   @Patch('password')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   changePassword(
     @CurrentUser() user: AuthenticatedUser,
     @Body() changePasswordDto: ChangePasswordDto,
-  ): Promise<void> {
+  ): Promise<LoginSuccess> {
     return this.authService.changePassword(user.userId, changePasswordDto);
   }
 
