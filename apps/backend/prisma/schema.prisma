@@ -499,8 +499,8 @@ model PaymentAllocation {
   payment       Payment     @relation(fields: [paymentId], references: [id])
   installment   Installment @relation(fields: [installmentId], references: [id])
 
+  @@unique([paymentId, installmentId])
   @@index([tenantId])
-  @@index([paymentId])
   @@index([installmentId])
 }
 
