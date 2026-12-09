@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { promises as fs } from 'fs';
-import { basename, dirname, join } from 'path';
+import { basename, dirname, join, resolve, sep } from 'path';
 import { getUploadsDir } from '../../config/uploads-dir';
 import { StorageProvider } from './storage-provider.interface';
 
@@ -14,18 +14,18 @@ export class LocalStorageProvider implements StorageProvider {
   private readonly uploadsDir: string;
 
   constructor(config: ConfigService) {
-    this.uploadsDir = getUploadsDir(config);
+    this.uploadsDir = resolve(getUploadsDir(config));
   }
 
   async save(key: string, buffer: Buffer): Promise<string> {
-    const filePath = join(this.uploadsDir, key);
+    const filePath = this.pathInsideUploads(key);
     await fs.mkdir(dirname(filePath), { recursive: true });
     await fs.writeFile(filePath, buffer);
     return `/uploads/${key}`;
   }
 
   async deleteByPrefix(prefix: string): Promise<void> {
-    const dir = join(this.uploadsDir, dirname(prefix));
+    const dir = this.pathInsideUploads(dirname(prefix));
     const filePrefix = basename(prefix);
     let entries: string[];
     try {
@@ -42,7 +42,15 @@ export class LocalStorageProvider implements StorageProvider {
   }
 
   async getAssetBytes(key: string): Promise<{ buffer: Buffer; contentType: string }> {
-    const buffer = await fs.readFile(join(this.uploadsDir, key));
+    const buffer = await fs.readFile(this.pathInsideUploads(key));
     return { buffer, contentType: contentTypeFor(key) };
+  }
+
+  private pathInsideUploads(key: string): string {
+    const filePath = resolve(this.uploadsDir, key);
+    if (!filePath.startsWith(this.uploadsDir + sep)) {
+      throw new Error(`Refusing a storage key outside the uploads folder: ${key}`);
+    }
+    return filePath;
   }
 }

@@ -1,4 +1,4 @@
-import { extractAssetKey } from './asset-key';
+import { extractAssetKey, isSafeAssetKey } from './asset-key';
 
 describe('extractAssetKey', () => {
   it.each([
@@ -14,4 +14,29 @@ describe('extractAssetKey', () => {
       expect(extractAssetKey(url)).toBeNull();
     },
   );
+});
+
+describe('isSafeAssetKey', () => {
+  it.each([
+    'logos/0b5d6c2e-1f3a-4c55-9d1e-2f6a7b8c9d0e.png',
+    'customer-photos/tenant-1/abc.w200.jpg',
+    'payment-claims/tenant-1/3f1c2b7a-1d2e-4f5a-8b9c-0d1e2f3a4b5c.png',
+  ])('accepts the stored key %s', (key) => {
+    expect(isSafeAssetKey(key)).toBe(true);
+  });
+
+  it.each([
+    '',
+    '/etc/passwd',
+    'payment-claims/../../.env',
+    'payment-claims/tenant-1/..',
+    'payment-claims/./tenant-1/abc.png',
+    'payment-claims//abc.png',
+    'payment-claims/tenant-1/',
+    'payment-claims\\..\\.env',
+    'payment-claims/%2e%2e/.env',
+    'payment-claims/.hidden',
+  ])('rejects %s', (key) => {
+    expect(isSafeAssetKey(key)).toBe(false);
+  });
 });

@@ -1,7 +1,8 @@
-import { Controller, Get, HttpStatus, Req, Res } from '@nestjs/common';
+import { BadRequestException, Controller, Get, HttpStatus, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
 import { Public } from '../../common/decorators/public.decorator';
+import { isSafeAssetKey } from './asset-key';
 import { StorageService } from './storage.service';
 
 const ASSETS_PREFIX = '/assets/';
@@ -36,6 +37,9 @@ export class AssetsController {
   @Get('*splat')
   async serveAsset(@Req() req: Request, @Res() res: Response): Promise<void> {
     const key = req.path.slice(ASSETS_PREFIX.length);
+    if (!isSafeAssetKey(key)) {
+      throw new BadRequestException('Invalid asset path.');
+    }
     const cacheControl = cacheControlFor(key);
 
     if (cacheControl) {
