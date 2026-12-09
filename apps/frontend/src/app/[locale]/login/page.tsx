@@ -7,21 +7,17 @@ import { useForm } from 'react-hook-form';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { FormServerError } from '@/components/auth/form-server-error';
+import { TwoFactorStep } from '@/components/auth/two-factor-step';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { TextLink } from '@/components/ui/text-link';
 import { useRouter } from '@/i18n/navigation';
-import { DEACTIVATED_ACCOUNT_MESSAGE, login, verifyTwoFactor } from '@/lib/api/auth';
+import { DEACTIVATED_ACCOUNT_MESSAGE, login } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 import { routes } from '@/lib/routes';
-import {
-  LoginInput,
-  loginSchema,
-  TwoFactorCodeInput,
-  twoFactorCodeSchema,
-} from '@/lib/schemas/auth';
+import { LoginInput, loginSchema } from '@/lib/schemas/auth';
 
 export default function LoginPage() {
   const t = useTranslations('auth.login');
@@ -34,11 +30,6 @@ export default function LoginPage() {
     defaultValues: { email: '', password: '' },
   });
 
-  const codeForm = useForm<TwoFactorCodeInput>({
-    resolver: zodResolver(twoFactorCodeSchema),
-    defaultValues: { code: '' },
-  });
-
   async function onSubmit(values: LoginInput) {
     setServerError(null);
     try {
@@ -47,8 +38,7 @@ export default function LoginPage() {
         setChallengeToken(result.challengeToken);
         return;
       }
-      router.push(routes.dashboard);
-      router.refresh();
+      goToDashboard();
     } catch (error) {
       if (error instanceof ApiError && error.message === DEACTIVATED_ACCOUNT_MESSAGE) {
         setServerError(t('accountDeactivated'));
@@ -58,18 +48,9 @@ export default function LoginPage() {
     }
   }
 
-  async function onSubmitCode(values: TwoFactorCodeInput) {
-    if (!challengeToken) {
-      return;
-    }
-    setServerError(null);
-    try {
-      await verifyTwoFactor(challengeToken, values.code);
-      router.push(routes.dashboard);
-      router.refresh();
-    } catch (error) {
-      setServerError(error instanceof ApiError ? error.message : t('genericError'));
-    }
+  function goToDashboard() {
+    router.push(routes.dashboard);
+    router.refresh();
   }
 
   return (
@@ -81,34 +62,7 @@ export default function LoginPage() {
         />
 
         {challengeToken ? (
-          <Form {...codeForm}>
-            <form onSubmit={codeForm.handleSubmit(onSubmitCode)} className="space-y-4">
-              <FormField
-                control={codeForm.control}
-                name="code"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('twoFactorCodeLabel')}</FormLabel>
-                    <FormControl>
-                      <Input
-                        inputSize="lg"
-                        dir="ltr"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        placeholder={t('twoFactorCodePlaceholder')}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              {serverError && <FormServerError message={serverError} />}
-              <Button type="submit" size="xl" className="w-full" loading={codeForm.formState.isSubmitting}>
-                {codeForm.formState.isSubmitting ? t('submitting') : t('twoFactorSubmit')}
-              </Button>
-            </form>
-          </Form>
+          <TwoFactorStep challengeToken={challengeToken} onVerified={goToDashboard} />
         ) : (
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
