@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -60,6 +61,8 @@ const APP_VERSION_PATTERN = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 
 const TWO_FACTOR_ISSUER = 'Installments';
 const TWO_FACTOR_CHALLENGE_EXPIRY = '5m';
+const TWO_FACTOR_ALREADY_ENABLED_MESSAGE =
+  'Two-factor authentication is already on. Turn it off before setting it up again.';
 
 export interface LoginSuccess {
   accessToken: string;
@@ -327,10 +330,13 @@ export class AuthService {
 
   async setupTwoFactor(userId: string, email: string): Promise<SetupTwoFactorResult> {
     const secret = generateTotpSecret();
-    await this.prisma.user.update({
-      where: { id: userId },
+    const { count } = await this.prisma.user.updateMany({
+      where: { id: userId, twoFactorEnabled: false },
       data: { twoFactorSecret: encrypt(secret, this.twoFactorEncryptionKey()) },
     });
+    if (count === 0) {
+      throw new ConflictException(TWO_FACTOR_ALREADY_ENABLED_MESSAGE);
+    }
     return { secret, otpauthUrl: buildOtpauthUrl(secret, email, TWO_FACTOR_ISSUER) };
   }
 
