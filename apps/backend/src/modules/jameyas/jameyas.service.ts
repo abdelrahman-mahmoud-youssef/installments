@@ -8,6 +8,7 @@ import { CreateJameyaDto } from './dto/create-jameya.dto';
 import { JameyaQueryDto } from './dto/jameya-query.dto';
 import { UpdateJameyaDto } from './dto/update-jameya.dto';
 import { calculateEntitlement, calculatePot } from './jameya-amounts';
+import { findCurrentCycle } from './jameya-current-cycle';
 import { buildJameyaDetail, JAMEYA_DETAIL_INCLUDE, JameyaDetail } from './jameya-detail';
 import { lateJameyaDueWhere } from './jameya-late-where';
 import { lockJameya } from './jameya-transaction';
@@ -31,10 +32,13 @@ function buildListSelect(today: Date) {
     graceDays: true,
     createdAt: true,
     cycles: {
-      where: { dueDate: { gte: today } },
       orderBy: { sequence: 'asc' },
-      take: 1,
-      select: { sequence: true, dueDate: true },
+      select: {
+        sequence: true,
+        dueDate: true,
+        shares: { select: { customerId: true, contribution: true } },
+        payouts: { select: { customerId: true, amount: true } },
+      },
     },
     _count: { select: { dues: { where: lateJameyaDueWhere(today) } } },
   } satisfies Prisma.JameyaSelect;
@@ -52,10 +56,18 @@ export interface JameyaMemberStanding {
 
 export type JameyaListItem = Omit<JameyaListRow, 'cycles' | '_count'> & {
   potAmount: number;
-  nextCycle: JameyaListRow['cycles'][number] | null;
+  nextCycle: Pick<JameyaListRow['cycles'][number], 'sequence' | 'dueDate'> | null;
   lateDueCount: number;
   member?: JameyaMemberStanding;
 };
+
+function currentCycleSummary(
+  cycles: JameyaListRow['cycles'],
+  shareCount: number,
+): Pick<JameyaListRow['cycles'][number], 'sequence' | 'dueDate'> | null {
+  const current = findCurrentCycle(cycles, shareCount);
+  return current ? { sequence: current.sequence, dueDate: current.dueDate } : null;
+}
 
 function requestedTurnsOf(dto: CreateJameyaDto): RequestedTurn[] {
   if (dto.turns && dto.customerIds) {
@@ -228,7 +240,7 @@ export class JameyasService {
     const data = rows.map(({ cycles, _count, ...jameya }) => ({
       ...jameya,
       potAmount: calculatePot(jameya.shareAmount, jameya.shareCount),
-      nextCycle: jameya.status === JameyaStatus.ACTIVE ? (cycles[0] ?? null) : null,
+      nextCycle: jameya.status === JameyaStatus.ACTIVE ? currentCycleSummary(cycles, jameya.shareCount) : null,
       lateDueCount: jameya.status === JameyaStatus.ACTIVE ? _count.dues : 0,
       member: standings.get(jameya.id),
     }));
