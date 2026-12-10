@@ -384,6 +384,7 @@
       "photo": "Photo (optional)",
       "idImageFront": "National ID front (optional)",
       "idImageBack": "National ID back (optional)",
+      "idImagesPurpose": "ID photos are kept only to confirm who this person is. Only you and staff with access to customers can open them.",
       "uploadImage": "Upload image",
       "saving": "Saving…",
       "saveChanges": "Save changes",

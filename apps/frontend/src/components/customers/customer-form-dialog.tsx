@@ -262,6 +262,7 @@ export function CustomerFormDialog({
                 onPickedNameChange={setIdImageBackName}
               />
             </div>
+            <p className="text-xs text-muted-foreground">{t('idImagesPurpose')}</p>
             {duplicates && (
               <CustomerDuplicatesWarning
                 kind={kind}
