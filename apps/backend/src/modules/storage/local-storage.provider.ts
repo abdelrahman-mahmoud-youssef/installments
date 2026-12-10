@@ -37,8 +37,8 @@ export class LocalStorageProvider implements StorageProvider {
     await Promise.all(matches.map((entry) => fs.rm(join(dir, entry), { force: true })));
   }
 
-  async getAssetUrl(key: string): Promise<string> {
-    return `/uploads/${key}`;
+  async getAssetUrl(): Promise<null> {
+    return null;
   }
 
   async getAssetBytes(key: string): Promise<{ buffer: Buffer; contentType: string }> {
