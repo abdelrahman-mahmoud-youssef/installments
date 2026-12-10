@@ -118,7 +118,7 @@ export default function PaymentClaimsPage() {
                 variant="outline"
                 size="icon-sm"
                 aria-label={t('managePaymentMethods')}
-                render={<Link href={`${routes.settings}?tab=paymentMethods`} />}
+                render={<Link href={routes.paymentMethods} />}
               >
                 <Settings2 className="size-4" />
               </Button>
