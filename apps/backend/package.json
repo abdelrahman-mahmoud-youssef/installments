@@ -47,7 +47,7 @@
     "resend": "^6.18.0",
     "rxjs": "^7.8.1",
     "sanitize-html": "2.13.0",
-    "sharp": "^0.35.3"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.0",

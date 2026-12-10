@@ -26,6 +26,10 @@
       "sharp",
       "unrs-resolver"
     ],
+    "overrides": {
+      "multer": "^2.5.0",
+      "proxy-addr": "^2.0.8"
+    },
     "packageExtensions": {
       "@hookform/resolvers": {
         "peerDependencies": {
