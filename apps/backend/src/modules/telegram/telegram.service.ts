@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { BotTokenCipher } from './bot-token-cipher';
 
 interface TelegramUpdate {
   message?: { chat?: { id?: number }; text?: string };
@@ -21,8 +22,14 @@ interface TelegramSendPhotoResponse {
 
 @Injectable()
 export class TelegramService {
+  constructor(private readonly botTokenCipher: BotTokenCipher) {}
+
+  private apiUrl(storedBotToken: string, method: string): string {
+    return `https://api.telegram.org/bot${this.botTokenCipher.open(storedBotToken)}/${method}`;
+  }
+
   async sendMessage(botToken: string, chatId: string, text: string): Promise<void> {
-    const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    const response = await fetch(this.apiUrl(botToken, 'sendMessage'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, text }),
@@ -35,7 +42,7 @@ export class TelegramService {
   }
 
   async getMostRecentChatId(botToken: string): Promise<string | null> {
-    const response = await fetch(`https://api.telegram.org/bot${botToken}/getUpdates`);
+    const response = await fetch(this.apiUrl(botToken, 'getUpdates'));
 
     if (!response.ok) {
       const body = await response.text();
@@ -65,7 +72,7 @@ export class TelegramService {
     }
     form.append('photo', new Blob([new Uint8Array(photo)]), 'photo');
 
-    const response = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
+    const response = await fetch(this.apiUrl(botToken, 'sendPhoto'), {
       method: 'POST',
       body: form,
     });
@@ -86,7 +93,7 @@ export class TelegramService {
     fileId: string,
     caption?: string,
   ): Promise<void> {
-    const response = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
+    const response = await fetch(this.apiUrl(botToken, 'sendPhoto'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, photo: fileId, caption }),
@@ -99,7 +106,7 @@ export class TelegramService {
   }
 
   async getBotUsername(botToken: string): Promise<string | null> {
-    const response = await fetch(`https://api.telegram.org/bot${botToken}/getMe`);
+    const response = await fetch(this.apiUrl(botToken, 'getMe'));
 
     if (!response.ok) {
       const body = await response.text();
@@ -111,7 +118,7 @@ export class TelegramService {
   }
 
   async findChatIdByStartPayload(botToken: string, payload: string): Promise<string | null> {
-    const response = await fetch(`https://api.telegram.org/bot${botToken}/getUpdates`);
+    const response = await fetch(this.apiUrl(botToken, 'getUpdates'));
 
     if (!response.ok) {
       const body = await response.text();
