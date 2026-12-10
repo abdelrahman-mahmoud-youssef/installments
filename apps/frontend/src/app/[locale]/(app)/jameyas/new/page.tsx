@@ -138,6 +138,7 @@ export default function NewJameyaPage() {
     name: customer.name,
     phone: customer.phone,
   }));
+  const hasNoMembersToPick = !isLoadingCustomers && availableCustomers.length === 0;
   const customerItems = Object.fromEntries(availableCustomers.map((customer) => [customer.id, customer.name]));
   const recurrenceItems = Object.fromEntries(JAMEYA_RECURRENCE_TYPES.map((type) => [type, tRecurrence(type)]));
   const memberTurns = groupMemberTurns(turns);
@@ -397,30 +398,36 @@ export default function NewJameyaPage() {
           }
         >
           <div className="space-y-4">
-            <Select
-              value=""
-              onValueChange={(value) => {
-                const customer = availableCustomers.find((item) => item.id === value);
-                if (customer) {
-                  addTurn({ id: customer.id, name: customer.name, phone: customer.phone });
-                }
-              }}
-              items={customerItems}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={isLoadingCustomers ? t('loadingCustomers') : t('addMember')} />
-              </SelectTrigger>
-              <SelectContent>
-                {availableCustomers.map((customer) => (
-                  <SelectItem key={customer.id} value={customer.id}>
-                    {customer.name} — {customer.phone}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {hasNoMembersToPick ? (
+              <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">
+                {t('noMembersToPick')}
+              </p>
+            ) : (
+              <Select
+                value=""
+                onValueChange={(value) => {
+                  const customer = availableCustomers.find((item) => item.id === value);
+                  if (customer) {
+                    addTurn({ id: customer.id, name: customer.name, phone: customer.phone });
+                  }
+                }}
+                items={customerItems}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={isLoadingCustomers ? t('loadingCustomers') : t('addMember')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableCustomers.map((customer) => (
+                    <SelectItem key={customer.id} value={customer.id}>
+                      {customer.name} — {customer.phone}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
 
             {memberTurns.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('noMembers')}</p>
+              !hasNoMembersToPick && <p className="text-sm text-muted-foreground">{t('noMembers')}</p>
             ) : (
               <ul className="divide-y divide-border rounded-lg border border-border">
                 {memberTurns.map(({ member, count }) => (
@@ -462,7 +469,11 @@ export default function NewJameyaPage() {
             <p className="text-xs text-muted-foreground">
               {t('memberCount', { count: memberTurns.length })} · {t('turnCount', { count: turns.length })}
             </p>
-            {turns.length > 0 && !hasEnoughMembers && <p className="text-sm text-danger">{t('minMembers')}</p>}
+            {!hasEnoughMembers && (
+              <p className={cn('text-sm', turns.length > 0 ? 'text-danger' : 'text-muted-foreground')}>
+                {t('minMembers')}
+              </p>
+            )}
           </div>
         </Section>
       )}
