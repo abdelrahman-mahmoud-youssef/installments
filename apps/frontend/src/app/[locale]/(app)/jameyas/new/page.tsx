@@ -416,7 +416,7 @@ export default function NewJameyaPage() {
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder={isLoadingCustomers ? t('loadingCustomers') : t('addMember')} />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent alignItemWithTrigger={false}>
                   {availableCustomers.map((customer) => (
                     <SelectItem key={customer.id} value={customer.id}>
                       {customer.name} — {customer.phone}

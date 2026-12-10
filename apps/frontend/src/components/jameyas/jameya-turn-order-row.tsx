@@ -131,7 +131,7 @@ export function JameyaTurnOrderRow({
             <SelectTrigger size="sm" className="w-full sm:w-64" aria-label={t('addPartnerTo', { sequence: index + 1 })}>
               <SelectValue placeholder={t('addPartner')} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent alignItemWithTrigger={false}>
               {partnerChoices.map((customer) => (
                 <SelectItem key={customer.id} value={customer.id}>
                   {customer.name} — {customer.phone}
