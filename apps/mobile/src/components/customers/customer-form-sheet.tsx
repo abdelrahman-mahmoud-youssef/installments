@@ -156,6 +156,9 @@ export function CustomerFormSheet({
             onPick={pickImage('idImageBack')}
           />
         </View>
+        <AppText variant="caption" tone="muted">
+          {t('customerForm.idImagesPurpose')}
+        </AppText>
         {errors.api ? (
           <AppText variant="caption" tone="danger">
             {errors.api}
