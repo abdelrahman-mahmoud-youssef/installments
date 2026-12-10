@@ -4,7 +4,7 @@ import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useI18n } from '@/i18n/i18n-context';
-import { resolveAssetUrl, resolveThumbnailUrl } from '@/lib/asset-url';
+import { cachedImageSource, resolveAssetUrl, resolveThumbnailUrl } from '@/lib/asset-url';
 import { useTheme } from '@/theme/theme-context';
 import { radius, spacing, touchTarget } from '@/theme/tokens';
 import { PressableScale } from './pressable-scale';
@@ -43,11 +43,11 @@ export function ImageThumbnail({ path, label, size = DEFAULT_THUMBNAIL_SIZE }: I
           borderColor: colors.border,
         }}
       >
-        <Image source={{ uri: thumbnailUri }} cachePolicy="disk" transition={150} style={{ width: '100%', height: '100%' }} />
+        <Image source={cachedImageSource(thumbnailUri)} cachePolicy="disk" transition={150} style={{ width: '100%', height: '100%' }} />
       </PressableScale>
       <Modal visible={isOpen} transparent animationType="fade" onRequestClose={() => setIsOpen(false)}>
         <View style={{ flex: 1, direction, backgroundColor: VIEWER_BACKDROP, justifyContent: 'center' }}>
-          <Image source={{ uri }} contentFit="contain" cachePolicy="disk" style={{ width: '100%', height: '80%' }} />
+          <Image source={cachedImageSource(uri)} contentFit="contain" cachePolicy="disk" style={{ width: '100%', height: '80%' }} />
           <Pressable
             onPress={() => setIsOpen(false)}
             accessibilityRole="button"
