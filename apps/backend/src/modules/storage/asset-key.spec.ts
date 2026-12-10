@@ -4,6 +4,7 @@ describe('extractAssetKey', () => {
   it.each([
     ['/assets/contracts/tenant-1/abc.jpg', 'contracts/tenant-1/abc.jpg'],
     ['/uploads/customer-photos/tenant-1/abc.png', 'customer-photos/tenant-1/abc.png'],
+    ['/assets/payment-claims/tenant-1/abc.png?exp=1&sig=ab', 'payment-claims/tenant-1/abc.png'],
   ])('reads the storage key from %s', (url, expectedKey) => {
     expect(extractAssetKey(url)).toBe(expectedKey);
   });
