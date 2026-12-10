@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Switch } from '@/components/ui/switch';
 import { useCreateStaff, useSetStaffActive, useStaff } from '@/hooks/use-staff';
 import { DEFAULT_ACCESS_PRESET } from '@/lib/access';
@@ -113,7 +114,7 @@ function AddStaffDialog() {
                 <FormItem>
                   <FormLabel>{t('staffTempPassword')}</FormLabel>
                   <FormControl>
-                    <Input type="text" dir="ltr" autoComplete="off" {...field} />
+                    <PasswordInput autoComplete="new-password" {...field} />
                   </FormControl>
                   <p className="text-xs text-muted-foreground">{t('staffTempPasswordHint')}</p>
                   <FormMessage />
