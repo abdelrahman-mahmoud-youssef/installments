@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { useAuth } from '@/auth/auth-context';
@@ -14,6 +14,7 @@ import { TextField } from '@/components/ui/text-field';
 import { usePaymentMethods } from '@/hooks/queries';
 import { useI18n } from '@/i18n/i18n-context';
 import { formatMoney, parseAmountInput, todayIsoDate, toMajorUnitsText, toMinorUnits } from '@/lib/format';
+import { IdempotentAttempt, resolveIdempotentAttempt } from '@/lib/idempotent-attempt';
 import { outstandingInstallments, remainingOf } from '@/lib/installment-balance';
 import { resolvePaymentMethodPreset } from '@/lib/payment-method-presets';
 import { useTheme } from '@/theme/theme-context';
@@ -29,7 +30,7 @@ interface RecordPaymentSheetProps {
   installments: Installment[];
   saving: boolean;
   onClose: () => void;
-  onSubmit: (input: CreatePaymentInput) => Promise<void>;
+  onSubmit: (input: CreatePaymentInput, idempotencyKey: string) => Promise<void>;
 }
 
 export function RecordPaymentSheet({
@@ -51,6 +52,7 @@ export function RecordPaymentSheet({
   const [isManual, setIsManual] = useState(false);
   const [allocationTexts, setAllocationTexts] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const unconfirmedAttempt = useRef<IdempotentAttempt | null>(null);
 
   const outstanding = useMemo(() => outstandingInstallments(installments), [installments]);
   const totalOutstanding = outstanding.reduce((sum, installment) => sum + remainingOf(installment), 0);
@@ -66,6 +68,7 @@ export function RecordPaymentSheet({
     setIsManual(false);
     setAllocationTexts({});
     setError(null);
+    unconfirmedAttempt.current = null;
   }, [visible]);
 
   const methodOptions: ChoiceOption<string>[] = [
@@ -106,15 +109,19 @@ export function RecordPaymentSheet({
     if (message) {
       return;
     }
+    const input: CreatePaymentInput = {
+      contractId,
+      amount: amountMinor,
+      paymentMethodId: methodId === CASH_METHOD ? undefined : methodId,
+      paidAt,
+      note: note.trim() || undefined,
+      allocations: isManual ? manualAllocations : undefined,
+    };
+    const attempt = resolveIdempotentAttempt(unconfirmedAttempt.current, input);
+    unconfirmedAttempt.current = attempt;
     try {
-      await onSubmit({
-        contractId,
-        amount: amountMinor,
-        paymentMethodId: methodId === CASH_METHOD ? undefined : methodId,
-        paidAt,
-        note: note.trim() || undefined,
-        allocations: isManual ? manualAllocations : undefined,
-      });
+      await onSubmit(input, attempt.key);
+      unconfirmedAttempt.current = null;
     } catch (submitError) {
       setError(submitError instanceof ApiError ? submitError.message : t('common.genericError'));
     }

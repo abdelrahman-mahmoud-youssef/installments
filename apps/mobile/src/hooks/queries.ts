@@ -332,7 +332,8 @@ export function useCreateShareLink() {
 export function useRecordPayment(contractId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreatePaymentInput) => createPayment(input),
+    mutationFn: ({ input, idempotencyKey }: { input: CreatePaymentInput; idempotencyKey: string }) =>
+      createPayment(input, idempotencyKey),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.contract(contractId) });
       void queryClient.invalidateQueries({ queryKey: ['contracts'] });
