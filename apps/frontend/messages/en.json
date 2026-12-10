@@ -605,7 +605,6 @@
       "productName": "Product name",
       "tag": "Tag (optional)",
       "tagPlaceholder": "e.g. VIP, Wholesale",
-      "tagSaveError": "Couldn't save the tag.",
       "productPrice": "Product price",
       "costPrice": "Cost price",
       "costPriceHint": "What you paid for it. Never shown to the customer.",
