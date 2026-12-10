@@ -65,7 +65,7 @@ export function InstallBanner({ storageKey, message }: { storageKey: string; mes
         type="button"
         onClick={handleDismiss}
         aria-label={t('dismiss')}
-        className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+        className="-my-2 -me-2 grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/45"
       >
         <X className="size-4" />
       </button>
