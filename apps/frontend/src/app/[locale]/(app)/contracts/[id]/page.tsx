@@ -42,15 +42,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/navigation';
 import type { Installment } from '@/lib/api/contracts';
 import { useAccess } from '@/hooks/use-access';
-import { useBranding } from '@/hooks/use-branding';
 import { useCancelContract, useContract } from '@/hooks/use-contracts';
 import { useCreatePayment } from '@/hooks/use-payments';
-import { useCreateShareLink } from '@/hooks/use-share-links';
+import { useShareUrl } from '@/hooks/use-share-url';
 import { ApiError } from '@/lib/api/client';
 import { resolveAssetUrl } from '@/lib/assets';
 import { getDisplayInstallmentStatus } from '@/lib/enums';
 import { toWhatsappNumber } from '@/lib/phone';
-import { getSubdomainUrl } from '@/lib/root-domain';
 import { routes } from '@/lib/routes';
 
 function HeroStat({ label, children }: { label: string; children: React.ReactNode }) {
@@ -79,12 +77,10 @@ export default function ContractDetailPage() {
   const tRecurrenceType = useTranslations('recurrenceType');
   const { id } = useParams<{ id: string }>();
   const { data: contract, isLoading, isError } = useContract(id);
-  const { data: branding } = useBranding();
   const createPayment = useCreatePayment(id);
   const cancelContract = useCancelContract(id);
-  const createShareLink = useCreateShareLink();
+  const { shareUrl, resolveShareUrl } = useShareUrl();
   const [qrOpen, setQrOpen] = useState(false);
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
   const { canView, canAct, can } = useAccess();
   const canRecordPayment = canAct('contracts');
   const canCancel = canRecordPayment && can('cancelContract');
@@ -119,18 +115,6 @@ export default function ContractDetailPage() {
   const isActive = contract.status === 'ACTIVE';
   const contractPath = routes.publicContract(contract.customer.publicId, contract.publicId);
 
-  async function resolveShareUrl(): Promise<string> {
-    if (shareUrl) {
-      return shareUrl;
-    }
-    if (!branding) {
-      return `${window.location.origin}${contractPath}`;
-    }
-    const { code } = await createShareLink.mutateAsync(contractPath);
-    const url = getSubdomainUrl(branding.slug, `/p/${code}`);
-    setShareUrl(url);
-    return url;
-  }
 
   const customerLabel = (
     <>
@@ -256,7 +240,10 @@ export default function ContractDetailPage() {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
                   onClick={async () => {
-                    const url = await resolveShareUrl();
+                    const url = await resolveShareUrl(contractPath);
+                    if (!url) {
+                      return;
+                    }
                     navigator.clipboard.writeText(url);
                     toast.success(tShare('linkCopied'));
                   }}
@@ -266,7 +253,9 @@ export default function ContractDetailPage() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={async () => {
-                    await resolveShareUrl();
+                    if (!(await resolveShareUrl(contractPath))) {
+                      return;
+                    }
                     setQrOpen(true);
                   }}
                 >
@@ -275,7 +264,10 @@ export default function ContractDetailPage() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={async () => {
-                    const url = await resolveShareUrl();
+                    const url = await resolveShareUrl(contractPath);
+                    if (!url) {
+                      return;
+                    }
                     window.open(
                       `https://wa.me/${toWhatsappNumber(contract.customer.phone)}?text=${encodeURIComponent(url)}`,
                       '_blank',

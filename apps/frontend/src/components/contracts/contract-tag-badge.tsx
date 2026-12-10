@@ -3,12 +3,14 @@
 import { Plus, Tag as TagIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { badgeVariants } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useAccess } from '@/hooks/use-access';
 import { useUpdateContractTag } from '@/hooks/use-contracts';
+import { ApiError } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 
 export function ContractTagBadge({ contractId, tag }: { contractId: string; tag: string | null }) {
@@ -29,8 +31,12 @@ export function ContractTagBadge({ contractId, tag }: { contractId: string; tag:
   }
 
   async function handleSave() {
-    await updateTag.mutateAsync(draft.trim() || null);
-    setOpen(false);
+    try {
+      await updateTag.mutateAsync(draft.trim() || null);
+      setOpen(false);
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : t('tagSaveError'));
+    }
   }
 
   return (

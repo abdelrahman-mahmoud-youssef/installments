@@ -62,7 +62,12 @@ export function TwoFactorSetupDialog({
     }
     form.reset({ code: '' });
     if (!twoFactorEnabled) {
-      setupTwoFactor.mutate();
+      setupTwoFactor.mutate(undefined, {
+        onError: (error) => {
+          toast.error(error instanceof ApiError ? error.message : t('genericError'));
+          onOpenChange(false);
+        },
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, twoFactorEnabled]);
