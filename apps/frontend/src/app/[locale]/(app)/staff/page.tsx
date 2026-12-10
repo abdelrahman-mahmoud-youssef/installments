@@ -146,7 +146,8 @@ function AddStaffDialog() {
 
 export default function StaffPage() {
   const t = useTranslations('staff');
-  const { data: staff, isLoading } = useStaff();
+  const tCommon = useTranslations('common');
+  const { data: staff, isLoading, isError } = useStaff();
   const setStaffActive = useSetStaffActive();
 
   async function handleToggleActive(id: string, isActive: boolean) {
@@ -167,7 +168,9 @@ export default function StaffPage() {
       <FadeIn delay={0.05} className="mx-auto w-full max-w-2xl">
         {isLoading ? (
           <TableSkeleton rows={3} />
-        ) : !staff || staff.length === 0 ? (
+        ) : isError || !staff ? (
+          <EmptyState icon={Users} title={t('loadError')} description={tCommon('tryAgain')} compact />
+        ) : staff.length === 0 ? (
           <EmptyState icon={Users} title={t('noStaffYet')} compact />
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
