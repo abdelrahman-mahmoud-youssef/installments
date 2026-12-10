@@ -2,8 +2,21 @@ export function toUtcMidnight(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 }
 
+const BUSINESS_TIME_ZONE = 'Africa/Cairo';
+const businessDateFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: BUSINESS_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+export function businessDateOf(instant: Date): Date {
+  const [year, month, day] = businessDateFormat.format(instant).split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
 export function getUtcToday(): Date {
-  return toUtcMidnight(new Date());
+  return businessDateOf(new Date());
 }
 
 const MILLISECONDS_PER_DAY = 86_400_000;
