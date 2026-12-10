@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { NotificationLanguage, ReminderMessageSettings, Tenant } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { BotTokenCipher } from '../telegram/bot-token-cipher';
 import { TelegramService } from '../telegram/telegram.service';
 import { SetTelegramPublicVisibilityDto } from './dto/set-telegram-public-visibility.dto';
 import { UpdateNotificationSettingsDto } from './dto/update-notification-settings.dto';
@@ -57,6 +58,7 @@ export class SettingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly telegram: TelegramService,
+    private readonly botTokenCipher: BotTokenCipher,
   ) {}
 
   async getNotifications(tenantId: string): Promise<NotificationSettings> {
@@ -73,7 +75,11 @@ export class SettingsService {
   ): Promise<NotificationSettings> {
     const tenant = await this.prisma.tenant.update({
       where: { id: tenantId },
-      data: { telegramBotToken: dto.telegramBotToken, telegramChatId: null, telegramBotUsername: null },
+      data: {
+        telegramBotToken: this.botTokenCipher.seal(dto.telegramBotToken),
+        telegramChatId: null,
+        telegramBotUsername: null,
+      },
       ...WITH_REMINDER_MESSAGE_SETTINGS,
     });
     return toSettings(tenant);
