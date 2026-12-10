@@ -1,4 +1,5 @@
 import { CalculationMethod } from '@prisma/client';
+import { CONTRACT_MAX_AMOUNT, CONTRACT_MAX_INSTALLMENTS } from '../../../common/constants';
 
 export interface ScheduleInput {
   calculationMethod: CalculationMethod;
@@ -49,6 +50,17 @@ function computeTotals(input: ScheduleInput): ContractTotals {
 }
 
 export function calculateInstallmentSchedule(input: ScheduleInput): ScheduleResult {
+  const schedule = buildSchedule(input);
+  if (schedule.totalAmount > CONTRACT_MAX_AMOUNT) {
+    throw new Error('The contract total is larger than this app supports.');
+  }
+  if (schedule.installmentAmounts.length > CONTRACT_MAX_INSTALLMENTS) {
+    throw new Error(`A contract can have at most ${CONTRACT_MAX_INSTALLMENTS} installments.`);
+  }
+  return schedule;
+}
+
+function buildSchedule(input: ScheduleInput): ScheduleResult {
   const { totalAmount, remaining } = computeTotals(input);
 
   if (remaining <= 0) {

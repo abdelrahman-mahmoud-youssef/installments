@@ -17,7 +17,7 @@ import { StorageService } from '../storage/storage.service';
 import { formatContractReminderMessage } from './contract-reminder-message';
 import { ContractQueryDto } from './dto/contract-query.dto';
 import { CreateContractDto } from './dto/create-contract.dto';
-import { calculateInstallmentSchedule } from './installments/schedule';
+import { calculateInstallmentSchedule, ScheduleInput, ScheduleResult } from './installments/schedule';
 
 type ContractListItem = Prisma.ContractGetPayload<{
   include: { customer: { select: { id: true; name: true; phone: true } } };
@@ -30,6 +30,14 @@ type ContractDetail = Prisma.ContractGetPayload<{
     payments: { include: { allocations: true } };
   };
 }> & { reminderMessage: string | null };
+
+function scheduleOrBadRequest(input: ScheduleInput): ScheduleResult {
+  try {
+    return calculateInstallmentSchedule(input);
+  } catch (error) {
+    throw new BadRequestException(error instanceof Error ? error.message : 'Invalid installment schedule.');
+  }
+}
 
 @Injectable()
 export class ContractsService {
@@ -52,11 +60,7 @@ export class ContractsService {
       throw new BadRequestException('A jameya member cannot take a contract. Add them as a contract customer instead.');
     }
 
-    const imageUrl = createContractDto.image
-      ? await this.saveContractImage(tenantId, createContractDto.image)
-      : undefined;
-
-    const schedule = calculateInstallmentSchedule({
+    const schedule = scheduleOrBadRequest({
       calculationMethod: createContractDto.calculationMethod,
       productPrice: createContractDto.productPrice,
       downPayment: createContractDto.downPayment,
@@ -64,6 +68,10 @@ export class ContractsService {
       installmentCount: createContractDto.installmentCount,
       fixedInstallmentAmount: createContractDto.fixedInstallmentAmount,
     });
+
+    const imageUrl = createContractDto.image
+      ? await this.saveContractImage(tenantId, createContractDto.image)
+      : undefined;
 
     const dueDates = generateDueDates({
       firstPaymentDate: new Date(createContractDto.firstPaymentDate),

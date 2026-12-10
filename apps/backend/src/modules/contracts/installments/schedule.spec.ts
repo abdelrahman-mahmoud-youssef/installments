@@ -122,4 +122,27 @@ describe('calculateInstallmentSchedule', () => {
       }),
     ).toThrow();
   });
+
+  it('refuses a fixed amount so small that it would create more installments than allowed', () => {
+    expect(() =>
+      calculateInstallmentSchedule({
+        calculationMethod: CalculationMethod.FIXED_AMOUNT,
+        productPrice: 1_000_000,
+        downPayment: 0,
+        fixedInstallmentAmount: 1,
+      }),
+    ).toThrow('at most');
+  });
+
+  it('refuses a markup that pushes the total past what the app supports', () => {
+    expect(() =>
+      calculateInstallmentSchedule({
+        calculationMethod: CalculationMethod.MARKUP_PERCENT,
+        productPrice: 1_900_000_000,
+        downPayment: 0,
+        markupPercent: 1000,
+        installmentCount: 12,
+      }),
+    ).toThrow('larger than this app supports');
+  });
 });
