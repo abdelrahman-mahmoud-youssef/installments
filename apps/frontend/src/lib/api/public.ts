@@ -1,5 +1,4 @@
 import type { NotificationLanguage } from '@/components/shared/notification-language-toggle';
-import { config } from '@/lib/config';
 import { ContractStatus } from '@/lib/enums';
 import { ApiError, ApiErrorBody } from './client';
 import { TenantBranding } from './branding';
@@ -96,80 +95,12 @@ export interface PublicCustomerResponse {
   branding: TenantBranding;
 }
 
-export async function getPublicCustomer(publicId: string): Promise<PublicCustomerResponse | null> {
-  const response = await fetch(`${config.backendUrl}/public/customers/${publicId}`, { cache: 'no-store' });
-
-  if (response.status === 404) {
-    return null;
-  }
-  if (!response.ok) {
-    throw new Error('Failed to load customer.');
-  }
-  return response.json() as Promise<PublicCustomerResponse>;
-}
-
-export async function getPublicContractDetail(
-  publicId: string,
-  contractPublicId: string,
-): Promise<PublicContractDetail | null> {
-  const response = await fetch(`${config.backendUrl}/public/customers/${publicId}/contracts/${contractPublicId}`, {
-    cache: 'no-store',
-  });
-
-  if (response.status === 404) {
-    return null;
-  }
-  if (!response.ok) {
-    throw new Error('Failed to load contract.');
-  }
-  return response.json() as Promise<PublicContractDetail>;
-}
-
-export async function getContractPayInfo(
-  publicId: string,
-  contractPublicId: string,
-): Promise<PublicContractPayInfo | null> {
-  const response = await fetch(
-    `${config.backendUrl}/public/customers/${publicId}/contracts/${contractPublicId}/pay-info`,
-    { cache: 'no-store' },
-  );
-
-  if (response.status === 404) {
-    return null;
-  }
-  if (!response.ok) {
-    throw new Error('Failed to load payment info.');
-  }
-  return response.json() as Promise<PublicContractPayInfo>;
-}
-
-export async function getPublicShop(publicId: string): Promise<TenantBranding | null> {
-  const response = await fetch(`${config.backendUrl}/public/shops/${publicId}`, { cache: 'no-store' });
-
-  if (response.status === 404) {
-    return null;
-  }
-  if (!response.ok) {
-    throw new Error('Failed to load shop.');
-  }
-  return response.json() as Promise<TenantBranding>;
-}
-
 export interface PublicOffer {
   id: string;
   title: string;
   description: string | null;
   tag: string | null;
   images: string[];
-}
-
-export async function getPublicOffers(publicId: string): Promise<PublicOffer[]> {
-  const response = await fetch(`${config.backendUrl}/public/shops/${publicId}/offers`, { cache: 'no-store' });
-
-  if (!response.ok) {
-    throw new Error('Failed to load offers.');
-  }
-  return response.json() as Promise<PublicOffer[]>;
 }
 
 async function requestPublic<T>(path: string, init?: RequestInit): Promise<T> {

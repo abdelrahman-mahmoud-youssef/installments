@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { getBrandingServer } from '@/lib/api/branding';
+import { getBrandingServer } from '@/lib/api/branding-server';
 import { BRAND_COLOR_VALUES } from '@/lib/brand-colors';
 import { config } from '@/lib/config';
 import { getTranslations } from 'next-intl/server';

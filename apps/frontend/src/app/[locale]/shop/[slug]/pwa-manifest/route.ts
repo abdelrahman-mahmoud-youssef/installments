@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { routing } from '@/i18n/routing';
-import { getPublicShop } from '@/lib/api/public';
+import { getPublicShop } from '@/lib/api/public-server';
 import { BRAND_COLOR_VALUES } from '@/lib/brand-colors';
 
 export async function GET(

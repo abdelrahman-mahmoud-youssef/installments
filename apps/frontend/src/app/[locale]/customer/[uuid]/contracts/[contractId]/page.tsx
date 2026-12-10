@@ -9,7 +9,7 @@ import { BrandLogo } from '@/components/shared/logo';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getPublicContractDetail } from '@/lib/api/public';
+import { getPublicContractDetail } from '@/lib/api/public-server';
 import { resolveAssetUrl } from '@/lib/assets';
 import { brandColorCssVars } from '@/lib/brand-colors';
 import { formatDate, formatMoney } from '@/lib/format';
