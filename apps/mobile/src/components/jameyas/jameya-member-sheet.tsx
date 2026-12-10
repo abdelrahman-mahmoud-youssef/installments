@@ -125,7 +125,7 @@ function MemberHoldings({ jameya, member }: { jameya: JameyaDetail; member: Jame
               {t('jameyas.customerSection.turnValue', { sequence: formatNumber(holding.sequence, locale) })}
             </AppText>
             <AppText variant="caption" tone="muted">
-              {t('jameyas.detail.holder.pays', { amount: formatMoney(holding.contribution, locale), period })}
+              {t('jameyas.detail.holder.paysTowardTurn', { amount: formatMoney(holding.contribution, locale), period })}
             </AppText>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 2 }}>

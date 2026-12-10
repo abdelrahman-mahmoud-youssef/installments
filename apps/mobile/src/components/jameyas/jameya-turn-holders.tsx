@@ -52,7 +52,7 @@ export function JameyaTurnHolders({ jameya, cycle, canManage, onHandOver }: Jame
                   {name}
                 </AppText>
                 <AppText variant="caption" tone="muted">
-                  {t('jameyas.detail.holder.pays', { amount: formatMoney(holder.contribution, locale), period })}
+                  {t('jameyas.detail.holder.paysTowardTurn', { amount: formatMoney(holder.contribution, locale), period })}
                 </AppText>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 2 }}>
