@@ -61,9 +61,11 @@ export function JameyaTurnMembers({
             </div>
             {kind && (
               <span className={cn('text-sm', DUE_KIND_TONE[kind])}>
-                {kind === 'paid' || owedThisTurn === 0
-                  ? t(`grid.cell.${kind}`)
-                  : `${t(`grid.cell.${kind}`)} · ${formatMoney(owedThisTurn, locale, { hideWholeDecimals: true })}`}
+                {kind === 'paid'
+                  ? t('detail.sharePaid')
+                  : owedThisTurn === 0
+                    ? t(`grid.cell.${kind}`)
+                    : `${t(`grid.cell.${kind}`)} · ${formatMoney(owedThisTurn, locale, { hideWholeDecimals: true })}`}
               </span>
             )}
             {owedThisTurn > 0 && (
