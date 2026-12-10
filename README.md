@@ -56,6 +56,8 @@ Add Railway's managed **PostgreSQL** and **Redis** plugins to the project.
   - `JWT_EXPIRES_IN` — e.g. `7d`
   - `TWO_FACTOR_ENCRYPTION_KEY` — **required**, 32+ chars (e.g. `openssl rand -hex 32`) — encrypts TOTP secrets at rest
   - `FRONTEND_URL` — optional; the frontend's public URL. If unset, CORS reflects the request origin. (Browser traffic is same-origin via the frontend proxy anyway.)
+  - `TRUSTED_PROXY_HOPS` — set to `1` on Railway. Rate limits then key on the caller's address as Railway's edge reports it, rather than on the edge itself.
+  - `PROXY_SHARED_SECRET` — 32+ random chars, the same value as the frontend's `BACKEND_PROXY_SECRET`. The web server sends it with each visitor's address so web users get their own rate-limit bucket instead of sharing the web server's.
   - `ROOT_DOMAIN` — the production frontend domain, used to build public share-link/contract URLs (must match the frontend's `NEXT_PUBLIC_SITE_URL` below). Optional in dev, should be set in production if share links or reminders are used.
   - `STORAGE_PROVIDER` — `backblaze` (default) or `local`. If `backblaze` (or unset), `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET`, `B2_ENDPOINT` are **required** — the app fails env validation at boot without them. Use `local` only for quick throwaway deploys; Railway's filesystem isn't persistent, so uploaded files (receipts, logos, ID images) would be lost on redeploy.
   - `RESEND_API_KEY`, `RESEND_FROM_EMAIL` — optional, but required for forgot/reset-password emails to actually send; the sending domain must be verified in Resend.
@@ -74,6 +76,8 @@ Add Railway's managed **PostgreSQL** and **Redis** plugins to the project.
   - `BACKEND_URL` — the backend service's URL, read **server-side only** by the `/api/auth/*` and `/api/backend/*` route handlers (never exposed to the browser). Prefer Railway private networking: `http://${{backend.RAILWAY_PRIVATE_DOMAIN}}:${{backend.PORT}}`.
   - `NEXT_PUBLIC_BACKEND_URL` — the backend's **public** URL (must be a browser-reachable HTTPS URL, not the private domain used above). Fetched directly by the browser for uploaded assets (logos, receipts, ID images) via `lib/assets.ts` — the app throws at runtime wherever an image is rendered if this is missing.
   - `NEXT_PUBLIC_SITE_URL` — the frontend's own public URL (e.g. `https://app.example.com`). Used for page metadata and to build the public share-link domain; must match the backend's `ROOT_DOMAIN` above.
+  - `BACKEND_PROXY_SECRET` — the backend's `PROXY_SHARED_SECRET`. Without it every web visitor shares one rate-limit bucket on the backend.
+  - `TRUSTED_PROXY_HOPS` — optional, default `1`: how many proxies sit in front of the frontend, used to read the visitor's address from `X-Forwarded-For`.
   - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` — optional; only needed if the shop location picker/map is used.
   - `PORT` — injected by Railway; the start command passes it to `next start`.
 

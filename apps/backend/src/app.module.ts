@@ -34,6 +34,7 @@ import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AccessGuard } from './modules/staff-access/access.guard';
 import { AppVersionGuard } from './common/guards/app-version.guard';
+import { ClientIpSource, resolveClientIp } from './common/client-ip';
 
 @Module({
   imports: [
@@ -42,7 +43,14 @@ import { AppVersionGuard } from './common/guards/app-version.guard';
       validationSchema: envValidationSchema,
       validationOptions: { allowUnknown: true, abortEarly: false },
     }),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        throttlers: [{ ttl: 60_000, limit: 100 }],
+        getTracker: (request: Record<string, unknown>) =>
+          resolveClientIp(request as unknown as ClientIpSource, config.get<string>('PROXY_SHARED_SECRET') || undefined),
+      }),
+    }),
     LoggerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: getLoggerOptions,
