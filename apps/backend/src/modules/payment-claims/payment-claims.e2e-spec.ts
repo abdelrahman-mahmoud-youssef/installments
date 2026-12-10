@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { CalculationMethod, PaymentClaimStatus, RecurrenceType, Role } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { getUtcToday } from '../../common/date/utc-date';
 import { PrismaService } from '../../prisma/prisma.service';
 import { prepareTestDatabase } from '../../test-support/test-database';
 import { PaymentsService } from '../payments/payments.service';
@@ -136,5 +137,14 @@ describe('PaymentClaimsService review', () => {
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     const claim = await prisma.paymentClaim.findUniqueOrThrow({ where: { id: fixture.claimId } });
     expect(await paymentCount(fixture.contractId)).toBe(claim.status === PaymentClaimStatus.APPROVED ? 1 : 0);
+  });
+
+  it('dates an approved claim on the business day, like a payment entered by hand', async () => {
+    const fixture = await createPendingClaim();
+
+    await claimsService.approve(fixture.tenantId, fixture.reviewerId, fixture.claimId, {});
+
+    const payment = await prisma.payment.findFirstOrThrow({ where: { contractId: fixture.contractId } });
+    expect(payment.paidAt).toEqual(getUtcToday());
   });
 });
