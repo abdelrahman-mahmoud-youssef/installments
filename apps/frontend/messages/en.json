@@ -830,6 +830,7 @@
     "failedCount": "{count} failed"
   },
   "settings": {
+    "notificationsLoadError": "Couldn't load your notification settings",
     "title": "Settings",
     "subtitle": "Manage your branding and notifications.",
     "tabBranding": "Branding",
@@ -1038,6 +1039,7 @@
     "staffActive": "Active",
     "staffInactive": "Deactivated",
     "noStaffYet": "No staff accounts yet",
+    "loadError": "Couldn't load your staff",
     "statusUpdated": "Staff account updated.",
     "saving": "Saving…",
     "genericError": "Something went wrong.",
