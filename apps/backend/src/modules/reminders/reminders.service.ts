@@ -23,6 +23,7 @@ export const REMINDERS_QUEUE = 'reminders';
 export const DAILY_REMINDER_JOB_NAME = 'send-daily-reminders';
 export const EVENING_SUMMARY_JOB_NAME = 'send-evening-summary';
 const OUTSTANDING_STATUSES = [InstallmentStatus.PENDING, InstallmentStatus.PARTIALLY_PAID];
+const REMINDER_JOB_RETRY = { attempts: 3, backoff: { type: 'exponential', delay: 60_000 } } as const;
 
 interface WhatsappTemplate {
   name: string;
@@ -63,6 +64,10 @@ interface EveningTotals {
   dueTomorrowTotal: number;
 }
 
+function customerReminderKey(customerId: string, channel: ReminderChannel): string {
+  return `${customerId}:${channel}`;
+}
+
 @Injectable()
 export class RemindersService implements OnModuleInit {
   private readonly logger = new Logger(RemindersService.name);
@@ -88,7 +93,7 @@ export class RemindersService implements OnModuleInit {
       await this.remindersQueue.add(
         DAILY_REMINDER_JOB_NAME,
         {},
-        { repeat: { pattern: `0 ${hour} * * *` }, jobId: DAILY_REMINDER_JOB_NAME },
+        { repeat: { pattern: `0 ${hour} * * *` }, jobId: DAILY_REMINDER_JOB_NAME, ...REMINDER_JOB_RETRY },
       );
     } catch (error) {
       this.logger.error(
@@ -103,7 +108,7 @@ export class RemindersService implements OnModuleInit {
       await this.remindersQueue.add(
         EVENING_SUMMARY_JOB_NAME,
         {},
-        { repeat: { pattern: `0 ${hour} * * *` }, jobId: EVENING_SUMMARY_JOB_NAME },
+        { repeat: { pattern: `0 ${hour} * * *` }, jobId: EVENING_SUMMARY_JOB_NAME, ...REMINDER_JOB_RETRY },
       );
     } catch (error) {
       this.logger.error(
@@ -318,6 +323,8 @@ export class RemindersService implements OnModuleInit {
       },
     });
 
+    const remindedToday = await this.findCustomerRemindersSince(tenantId, today);
+
     for (const customer of customers) {
       const dueToday: CustomerReminderItem[] = [];
       const overdue: CustomerReminderItem[] = [];
@@ -332,7 +339,12 @@ export class RemindersService implements OnModuleInit {
         }
       }
 
-      if (telegramBotToken && customer.telegramChatId && customer.telegramNotificationsEnabled) {
+      if (
+        telegramBotToken &&
+        customer.telegramChatId &&
+        customer.telegramNotificationsEnabled &&
+        !remindedToday.has(customerReminderKey(customer.id, ReminderChannel.TELEGRAM))
+      ) {
         const payUrl = await this.buildPayUrl(tenantId, tenantSlug, customer.publicId, customer.notificationLanguage);
         const message = formatCustomerReminderMessage(
           { businessName, dueToday, overdue, payUrl },
@@ -360,7 +372,7 @@ export class RemindersService implements OnModuleInit {
         }
       }
 
-      if (whatsappCredentials) {
+      if (whatsappCredentials && !remindedToday.has(customerReminderKey(customer.id, ReminderChannel.WHATSAPP))) {
         const totalOutstanding = [...dueToday, ...overdue].reduce((sum, item) => sum + item.remainingAmount, 0);
         if (totalOutstanding > 0) {
           await this.sendCustomerWhatsappReminder(
@@ -378,6 +390,15 @@ export class RemindersService implements OnModuleInit {
         }
       }
     }
+  }
+
+  private async findCustomerRemindersSince(tenantId: string, since: Date): Promise<Set<string>> {
+    const sentReminders = await this.prisma.customerNotificationLog.findMany({
+      where: { tenantId, success: true, sentAt: { gte: since } },
+      select: { customerId: true, channel: true },
+      distinct: ['customerId', 'channel'],
+    });
+    return new Set(sentReminders.map((reminder) => customerReminderKey(reminder.customerId, reminder.channel)));
   }
 
   private async buildPayUrl(
