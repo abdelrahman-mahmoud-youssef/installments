@@ -1537,7 +1537,7 @@
       "sharedHolders": "{name} and {count} more",
       "sharedTurnGets": "{name} share {amount}",
       "holder": {
-        "pays": "Pays {amount} {period}",
+        "paysTowardTurn": "Pays {amount} {period} toward this turn",
         "part": "Gets {amount}",
         "received": "Received {amount}",
         "remaining": "Owed {amount}"
