@@ -7,6 +7,7 @@ import { Test } from '@nestjs/testing';
 import { Role } from '@prisma/client';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { authenticator } from 'otplib';
+import { LOGIN_LOCKOUT_THRESHOLD as LOCKOUT_THRESHOLD } from '../../common/constants';
 import { encrypt } from '../../common/crypto';
 import { hashPassword } from '../../common/password';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -214,5 +215,28 @@ describe('sign-in security', () => {
     const response = await send('GET', '/auth/me', undefined, await sessionFor(owner));
 
     expect(response.status).toBe(200);
+  });
+
+  it('locks sign-in after repeated wrong two-factor codes, even when the password is entered again', async () => {
+    const owner = await createOwnerWithTwoFactor();
+
+    for (let attempt = 0; attempt < LOCKOUT_THRESHOLD; attempt += 1) {
+      const challengeToken = await startChallenge(owner.email);
+      expect((await post('/auth/2fa/verify', { challengeToken, code: '000000' })).status).toBe(400);
+    }
+
+    const lockedLogin = await post('/auth/login', { email: owner.email, password: PASSWORD });
+    expect(lockedLogin.status).toBe(429);
+  });
+
+  it('clears earlier failures once the code is right', async () => {
+    const owner = await createOwnerWithTwoFactor();
+    const challengeToken = await startChallenge(owner.email);
+    await post('/auth/2fa/verify', { challengeToken, code: '000000' });
+
+    await signInWithCode(owner);
+
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: owner.userId } });
+    expect(user.failedLoginAttempts).toBe(0);
   });
 });

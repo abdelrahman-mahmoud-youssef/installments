@@ -111,6 +111,13 @@ export interface CurrentUserResponse {
   subscription: CurrentUserSubscription;
 }
 
+function assertNotLockedOut(user: User): void {
+  const secondsRemaining = secondsUntilUnlock(user.lockedUntil, new Date());
+  if (secondsRemaining > 0) {
+    throw new HttpException(formatLockoutMessage(secondsRemaining), HttpStatus.TOO_MANY_REQUESTS);
+  }
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -179,22 +186,12 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password.');
     }
 
-    const secondsRemaining = secondsUntilUnlock(user.lockedUntil, new Date());
-    if (secondsRemaining > 0) {
-      throw new HttpException(formatLockoutMessage(secondsRemaining), HttpStatus.TOO_MANY_REQUESTS);
-    }
+    assertNotLockedOut(user);
 
     const isPasswordValid = await verifyPassword(loginDto.password, user.passwordHash);
     if (!isPasswordValid) {
       await this.registerFailedLogin(user);
       throw new UnauthorizedException('Invalid email or password.');
-    }
-
-    if (user.failedLoginAttempts > 0 || user.lockedUntil) {
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { failedLoginAttempts: 0, lockedUntil: null },
-      });
     }
 
     if (!user.isActive) {
@@ -206,6 +203,7 @@ export class AuthService {
 
   private async completeSignIn(user: User): Promise<LoginResult> {
     if (!user.twoFactorEnabled) {
+      await this.clearFailedLogins(user);
       return this.issueToken(user);
     }
     const payload: TwoFactorChallengePayload = { sub: user.id, purpose: 'two_factor_challenge' };
@@ -230,12 +228,15 @@ export class AuthService {
     if (!user || !user.isActive || !user.twoFactorEnabled) {
       throw new UnauthorizedException('Invalid token.');
     }
+    assertNotLockedOut(user);
 
     const resolution = await this.resolveTwoFactorCode(user, dto.code);
     if (!resolution.valid) {
+      await this.registerFailedLogin(user);
       throw new BadRequestException('Invalid or expired code.');
     }
 
+    await this.clearFailedLogins(user);
     return this.issueToken(user);
   }
 
@@ -416,6 +417,16 @@ export class AuthService {
       data: { usedAt: new Date() },
     });
     return { valid: count === 1 };
+  }
+
+  private async clearFailedLogins(user: User): Promise<void> {
+    if (user.failedLoginAttempts === 0 && !user.lockedUntil) {
+      return;
+    }
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { failedLoginAttempts: 0, lockedUntil: null },
+    });
   }
 
   private async registerFailedLogin(user: User): Promise<void> {
