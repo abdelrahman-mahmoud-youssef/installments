@@ -1,4 +1,4 @@
-const STORED_ASSET_PATH_PATTERN = /^\/(?:assets|uploads)\/(.+)$/;
+const STORED_ASSET_PATH_PATTERN = /^\/(?:assets|uploads)\/([^?#]+)(?:[?#].*)?$/;
 
 export function extractAssetKey(url: string | null | undefined): string | null {
   if (!url) {
