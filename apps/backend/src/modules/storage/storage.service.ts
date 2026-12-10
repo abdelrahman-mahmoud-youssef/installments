@@ -39,7 +39,7 @@ export class StorageService {
     return this.provider.deleteByPrefix(`logos/${tenantId}.`);
   }
 
-  getAssetUrl(key: string): Promise<string> {
+  getAssetUrl(key: string): Promise<string | null> {
     return this.provider.getAssetUrl(key);
   }
 

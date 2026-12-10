@@ -6,7 +6,9 @@ import compression from 'compression';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
+import { join } from 'node:path';
 import { getUploadsDir } from './config/uploads-dir';
+import { PUBLIC_ASSET_FOLDERS } from './modules/storage/asset-signature';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true, rawBody: true });
@@ -15,7 +17,7 @@ async function bootstrap(): Promise<void> {
     helmet({
       // This is a JSON API with no HTML views, so a CSP header has nothing to protect.
       contentSecurityPolicy: false,
-      // /uploads assets (receipts, logos, ID images) are loaded cross-origin from the frontend.
+      // Uploaded images under /assets and /uploads are loaded cross-origin from the frontend.
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     }),
   );
@@ -23,7 +25,9 @@ async function bootstrap(): Promise<void> {
   app.useBodyParser('json', { limit: '10mb' });
   const config = app.get(ConfigService);
   app.set('trust proxy', config.getOrThrow<number>('TRUSTED_PROXY_HOPS'));
-  app.useStaticAssets(getUploadsDir(config), { prefix: '/uploads' });
+  for (const publicFolder of PUBLIC_ASSET_FOLDERS) {
+    app.useStaticAssets(join(getUploadsDir(config), publicFolder), { prefix: `/uploads/${publicFolder}` });
+  }
 
   const frontendUrls = config
     .get<string>('FRONTEND_URL')
