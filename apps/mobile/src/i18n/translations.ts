@@ -1033,7 +1033,7 @@ const en = {
       sharedHolders: '{name} and {count} more',
       sharedTurnGets: '{name} share {amount}',
       holder: {
-        pays: 'Pays {amount} {period}',
+        paysTowardTurn: 'Pays {amount} {period} toward this turn',
         part: 'Gets {amount}',
         received: 'Received {amount}',
         remaining: 'Owed {amount}',
@@ -2257,7 +2257,7 @@ const ar: typeof en = {
       sharedHolders: '{name} و {count} كمان',
       sharedTurnGets: '{name} هيقبضوا {amount}',
       holder: {
-        pays: 'بيدفع {amount} {period}',
+        paysTowardTurn: 'بيدفع {amount} {period} في الدور ده',
         part: 'نصيبه {amount}',
         received: 'قبض {amount}',
         remaining: 'ليه {amount}',
