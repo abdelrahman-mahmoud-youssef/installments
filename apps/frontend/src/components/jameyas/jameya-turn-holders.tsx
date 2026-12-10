@@ -33,7 +33,7 @@ export function JameyaTurnHolders({
             <div className="min-w-0 flex-1 space-y-0.5">
               <p className="truncate font-medium">{name}</p>
               <p className="text-xs text-muted-foreground">
-                {t('holder.pays', {
+                {t('holder.paysTowardTurn', {
                   amount: money(holder.contribution),
                   period: t(`period.${jameya.recurrenceType}`),
                 })}

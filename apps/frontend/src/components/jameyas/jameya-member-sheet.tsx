@@ -48,7 +48,7 @@ function MemberHoldings({ jameya, member }: { jameya: JameyaDetail; member: Jame
             <div className="min-w-0">
               <p className="font-medium">{tSection('turnValue', { sequence: holding.sequence })}</p>
               <p className="text-xs text-muted-foreground">
-                {t('holder.pays', { amount: money(holding.contribution), period })}
+                {t('holder.paysTowardTurn', { amount: money(holding.contribution), period })}
               </p>
             </div>
             <div className="shrink-0 text-end">
