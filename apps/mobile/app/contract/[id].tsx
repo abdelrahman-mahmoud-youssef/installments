@@ -144,8 +144,8 @@ function ContractDetailContent() {
         installments={data?.installments ?? []}
         saving={recordPayment.isPending}
         onClose={() => setIsPaymentSheetOpen(false)}
-        onSubmit={async (input) => {
-          await recordPayment.mutateAsync(input);
+        onSubmit={async (input, idempotencyKey) => {
+          await recordPayment.mutateAsync({ input, idempotencyKey });
           setIsPaymentSheetOpen(false);
           showToast(t('contracts.paymentRecorded'));
         }}

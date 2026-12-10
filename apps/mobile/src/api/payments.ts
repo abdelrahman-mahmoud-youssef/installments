@@ -1,4 +1,6 @@
 import { apiClient } from './client';
+
+const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
 import { ContractPayment } from './contracts';
 
 export interface ManualAllocation {
@@ -15,6 +17,6 @@ export interface CreatePaymentInput {
   allocations?: ManualAllocation[];
 }
 
-export function createPayment(input: CreatePaymentInput): Promise<ContractPayment> {
-  return apiClient.post('payments', input);
+export function createPayment(input: CreatePaymentInput, idempotencyKey: string): Promise<ContractPayment> {
+  return apiClient.post('payments', input, { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey });
 }
