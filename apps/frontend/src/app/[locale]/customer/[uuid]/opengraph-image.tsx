@@ -1,4 +1,4 @@
-import { getPublicCustomer } from '@/lib/api/public';
+import { getPublicCustomer } from '@/lib/api/public-server';
 import { resolveAssetUrl } from '@/lib/assets';
 import { ogMessage } from '@/lib/og-messages';
 import { OG_IMAGE_SIZE, renderOgImageResponse } from '@/lib/render-og-image';

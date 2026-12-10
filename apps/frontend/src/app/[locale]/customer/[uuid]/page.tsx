@@ -12,7 +12,7 @@ import { ThemeToggle } from '@/components/shared/theme-toggle';
 import { Link } from '@/i18n/navigation';
 import { resolveAssetUrl } from '@/lib/assets';
 import { brandColorCssVars } from '@/lib/brand-colors';
-import { getPublicCustomer } from '@/lib/api/public';
+import { getPublicCustomer } from '@/lib/api/public-server';
 import { formatMoney } from '@/lib/format';
 import { getShopUrl } from '@/lib/root-domain';
 import { routes } from '@/lib/routes';

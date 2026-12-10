@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { BackLink } from '@/components/shared/back-link';
 import { BrandLogo } from '@/components/shared/logo';
 import { OfferCard } from '@/components/shop/offer-card';
-import { getPublicOffers, getPublicShop } from '@/lib/api/public';
+import { getPublicOffers, getPublicShop } from '@/lib/api/public-server';
 import { resolveAssetUrl } from '@/lib/assets';
 import { brandColorCssVars } from '@/lib/brand-colors';
 import { extractTenantSlug, getRootDomain } from '@/lib/root-domain';

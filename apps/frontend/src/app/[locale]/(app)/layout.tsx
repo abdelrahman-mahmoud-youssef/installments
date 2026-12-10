@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { getLocale } from 'next-intl/server';
 import { AppShell } from '@/components/shared/app-shell';
-import { getBrandingServer } from '@/lib/api/branding';
+import { getBrandingServer } from '@/lib/api/branding-server';
 import { resolveAssetUrl } from '@/lib/assets';
 import { brandColorCssVars } from '@/lib/brand-colors';
 import { config } from '@/lib/config';

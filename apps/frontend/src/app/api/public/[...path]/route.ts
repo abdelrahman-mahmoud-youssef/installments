@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { config } from '@/lib/config';
+import { fetchBackend } from '@/lib/backend-fetch';
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
 async function proxyToPublicBackend(request: NextRequest, path: string[]): Promise<NextResponse> {
-  const targetUrl = `${config.backendUrl}/public/${path.join('/')}${request.nextUrl.search}`;
+  const targetPath = `/public/${path.join('/')}${request.nextUrl.search}`;
   const hasBody = request.method !== 'GET' && request.method !== 'DELETE';
 
-  const backendResponse = await fetch(targetUrl, {
+  const backendResponse = await fetchBackend(targetPath, {
     method: request.method,
     headers: hasBody ? { 'Content-Type': 'application/json' } : {},
     body: hasBody ? await request.text() : undefined,

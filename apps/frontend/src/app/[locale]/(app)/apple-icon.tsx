@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { getBrandingServer } from '@/lib/api/branding';
+import { getBrandingServer } from '@/lib/api/branding-server';
 import { resolveAssetUrl } from '@/lib/assets';
 import { config } from '@/lib/config';
 import { renderIconResponse } from '@/lib/render-icon';

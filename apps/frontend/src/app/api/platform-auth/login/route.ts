@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { config } from '@/lib/config';
+import { fetchBackend } from '@/lib/backend-fetch';
 import { setPlatformAuthCookie } from '@/lib/set-auth-cookie';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const backendResponse = await fetch(`${config.backendUrl}/platform/auth/login`, {
+  const backendResponse = await fetchBackend('/platform/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: await request.text(),

@@ -1,4 +1,4 @@
-import { getPublicShop } from '@/lib/api/public';
+import { getPublicShop } from '@/lib/api/public-server';
 import { resolveAssetUrl } from '@/lib/assets';
 import { renderIconResponse } from '@/lib/render-icon';
 

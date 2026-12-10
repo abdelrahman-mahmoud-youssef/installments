@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { TenantBranding } from '@/lib/api/branding';
-import { getPublicShop } from '@/lib/api/public';
+import { getPublicShop } from '@/lib/api/public-server';
 import { extractTenantSlug, getRootDomain } from '@/lib/root-domain';
 
 export async function getTenantBrandingFromHost(): Promise<TenantBranding | null> {

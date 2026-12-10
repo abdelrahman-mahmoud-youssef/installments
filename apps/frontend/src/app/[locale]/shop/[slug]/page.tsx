@@ -13,7 +13,7 @@ import { InstallmentCalculator } from '@/components/shop/installment-calculator'
 import { ShopLocations } from '@/components/shop/shop-locations';
 import { ShopOffersSection } from '@/components/shop/shop-offers-section';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getPublicOffers, getPublicShop } from '@/lib/api/public';
+import { getPublicOffers, getPublicShop } from '@/lib/api/public-server';
 import { resolveAssetUrl } from '@/lib/assets';
 import { brandColorCssVars } from '@/lib/brand-colors';
 import { extractTenantSlug, getRootDomain } from '@/lib/root-domain';
