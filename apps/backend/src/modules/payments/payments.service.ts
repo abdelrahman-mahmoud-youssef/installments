@@ -13,6 +13,7 @@ import {
   AllocationResult,
   assertFullyAllocated,
 } from '../../common/installments/allocation';
+import { getUtcToday } from '../../common/date/utc-date';
 import { buildPaginatedResult, PaginatedResult } from '../../common/pagination/paginated-result.interface';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PaymentMethodLimitService } from '../settings/payment-method-limit.service';
@@ -152,7 +153,7 @@ export class PaymentsService {
           contractId: createPaymentDto.contractId,
           paymentMethodId: createPaymentDto.paymentMethodId,
           amount: createPaymentDto.amount,
-          paidAt: createPaymentDto.paidAt ? new Date(createPaymentDto.paidAt) : undefined,
+          paidAt: createPaymentDto.paidAt ? new Date(createPaymentDto.paidAt) : getUtcToday(),
           note: createPaymentDto.note,
           ...idempotency,
         },
