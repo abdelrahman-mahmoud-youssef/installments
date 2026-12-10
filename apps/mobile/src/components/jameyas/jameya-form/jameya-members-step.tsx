@@ -108,8 +108,8 @@ export function JameyaMembersStep({
       <AppText variant="caption" tone="muted">
         {`${t('jameyas.new.memberCount', { count: formatNumber(memberTurns.length, locale) })} · ${t('jameyas.new.turnCount', { count: formatNumber(turnCount, locale) })}`}
       </AppText>
-      {turnCount > 0 && !hasEnoughMembers ? (
-        <AppText variant="caption" tone="danger">
+      {!hasEnoughMembers ? (
+        <AppText variant="caption" tone={turnCount > 0 ? 'danger' : 'muted'}>
           {t('jameyas.new.minMembers')}
         </AppText>
       ) : null}
