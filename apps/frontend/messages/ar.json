@@ -605,7 +605,6 @@
       "productName": "اسم المنتج",
       "tag": "تصنيف (اختياري)",
       "tagPlaceholder": "زي: VIP، جملة",
-      "tagSaveError": "معرفناش نحفظ التصنيف.",
       "productPrice": "سعر المنتج",
       "costPrice": "سعر التكلفة",
       "costPriceHint": "اللي انت دفعته فيه. مش بيتشاف للعميل خالص.",
