@@ -1,13 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import { ContractStatus, InstallmentStatus } from '@prisma/client';
+import { ContractStatus, InstallmentStatus, Prisma } from '@prisma/client';
 import { addUtcDays, getUtcToday, resolveMonthStart, startOfUtcMonth } from '../../common/date/utc-date';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportQueryDto } from './dto/report-query.dto';
 
-interface OverdueInstallmentRow {
-  amount: number;
-  paidAmount: number;
-  contract: { customerId: string; customer: { name: string; phone: string } };
+const OVERDUE_CUSTOMERS_LIMIT = 100;
+const OUTSTANDING_STATUSES = [InstallmentStatus.PENDING, InstallmentStatus.PARTIALLY_PAID];
+
+interface OverdueCustomerRow {
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  overdueBalance: bigint;
+  overdueInstallmentCount: bigint;
 }
 
 export interface OverdueCustomerSummary {
@@ -44,7 +49,8 @@ export class ReportsService {
     const [
       todayPayments,
       monthlyPayments,
-      overdueInstallments,
+      overdueTotals,
+      overdueCustomers,
       totalContracts,
       activeContracts,
       totalCustomers,
@@ -59,18 +65,11 @@ export class ReportsService {
         where: { tenantId, paidAt: { gte: monthStart, lt: monthEnd } },
         _sum: { amount: true },
       }),
-      this.prisma.installment.findMany({
-        where: {
-          tenantId,
-          status: { in: [InstallmentStatus.PENDING, InstallmentStatus.PARTIALLY_PAID] },
-          dueDate: { lt: today },
-        },
-        select: {
-          amount: true,
-          paidAmount: true,
-          contract: { select: { customerId: true, customer: { select: { name: true, phone: true } } } },
-        },
+      this.prisma.installment.aggregate({
+        where: { tenantId, status: { in: OUTSTANDING_STATUSES }, dueDate: { lt: today } },
+        _sum: { amount: true, paidAmount: true },
       }),
+      this.findTopOverdueCustomers(tenantId, today),
       this.prisma.contract.count({ where: { tenantId } }),
       this.prisma.contract.count({ where: { tenantId, status: ContractStatus.ACTIVE } }),
       this.prisma.customer.count({ where: { tenantId } }),
@@ -89,10 +88,10 @@ export class ReportsService {
     return {
       todayCollections: todayPayments._sum.amount ?? 0,
       monthlyCollections: monthlyPayments._sum.amount ?? 0,
-      overdueBalance: overdueInstallments.reduce((total, row) => total + (row.amount - row.paidAmount), 0),
+      overdueBalance: (overdueTotals._sum.amount ?? 0) - (overdueTotals._sum.paidAmount ?? 0),
       totalRemainingBalance: scheduledTotal - collectedTotal,
       collectedRatio: scheduledTotal > 0 ? collectedTotal / scheduledTotal : 0,
-      overdueCustomers: this.groupOverdueByCustomer(overdueInstallments),
+      overdueCustomers,
       totalContracts,
       activeContracts,
       totalCustomers,
@@ -100,28 +99,30 @@ export class ReportsService {
     };
   }
 
-  private groupOverdueByCustomer(overdueInstallments: OverdueInstallmentRow[]): OverdueCustomerSummary[] {
-    const balanceByCustomer = new Map<string, OverdueCustomerSummary>();
-
-    for (const installment of overdueInstallments) {
-      const balance = installment.amount - installment.paidAmount;
-      const existing = balanceByCustomer.get(installment.contract.customerId);
-
-      if (existing) {
-        existing.overdueBalance += balance;
-        existing.overdueInstallmentCount += 1;
-        continue;
-      }
-
-      balanceByCustomer.set(installment.contract.customerId, {
-        customerId: installment.contract.customerId,
-        customerName: installment.contract.customer.name,
-        customerPhone: installment.contract.customer.phone,
-        overdueBalance: balance,
-        overdueInstallmentCount: 1,
-      });
-    }
-
-    return Array.from(balanceByCustomer.values()).sort((a, b) => b.overdueBalance - a.overdueBalance);
+  private async findTopOverdueCustomers(tenantId: string, today: Date): Promise<OverdueCustomerSummary[]> {
+    const rows = await this.prisma.$queryRaw<OverdueCustomerRow[]>`
+      SELECT
+        contract."customerId" AS "customerId",
+        customer."name" AS "customerName",
+        customer."phone" AS "customerPhone",
+        SUM(installment."amount" - installment."paidAmount")::bigint AS "overdueBalance",
+        COUNT(*)::bigint AS "overdueInstallmentCount"
+      FROM "Installment" installment
+      JOIN "Contract" contract ON contract."id" = installment."contractId"
+      JOIN "Customer" customer ON customer."id" = contract."customerId"
+      WHERE installment."tenantId" = ${tenantId}
+        AND installment."status"::text IN (${Prisma.join(OUTSTANDING_STATUSES)})
+        AND installment."dueDate" < ${today}
+      GROUP BY contract."customerId", customer."name", customer."phone"
+      ORDER BY "overdueBalance" DESC
+      LIMIT ${OVERDUE_CUSTOMERS_LIMIT}
+    `;
+    return rows.map((row) => ({
+      customerId: row.customerId,
+      customerName: row.customerName,
+      customerPhone: row.customerPhone,
+      overdueBalance: Number(row.overdueBalance),
+      overdueInstallmentCount: Number(row.overdueInstallmentCount),
+    }));
   }
 }
