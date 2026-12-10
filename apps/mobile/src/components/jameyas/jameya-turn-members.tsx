@@ -60,9 +60,11 @@ export function JameyaTurnMembers({ jameya, cycle, onOpenMember, onCollect }: Ja
               </View>
               {kind ? (
                 <AppText variant="caption" tone={DUE_KIND_TONE[kind]}>
-                  {owedThisTurn > 0
-                    ? `${t(`jameyas.grid.cell.${kind}`)} · ${formatMoney(owedThisTurn, locale)}`
-                    : t(`jameyas.grid.cell.${kind}`)}
+                  {kind === 'paid'
+                    ? t('jameyas.detail.sharePaid')
+                    : owedThisTurn > 0
+                      ? `${t(`jameyas.grid.cell.${kind}`)} · ${formatMoney(owedThisTurn, locale)}`
+                      : t(`jameyas.grid.cell.${kind}`)}
                 </AppText>
               ) : null}
             </PressableScale>
