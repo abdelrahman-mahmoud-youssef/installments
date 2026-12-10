@@ -47,12 +47,10 @@ import { Link } from '@/i18n/navigation';
 import { isAccessDeniedError } from '@/lib/api/client';
 import type { CustomerContractSummary } from '@/lib/api/customers';
 import { useAccess } from '@/hooks/use-access';
-import { useBranding } from '@/hooks/use-branding';
 import { useCustomer, useUpdateCustomer } from '@/hooks/use-customers';
-import { useCreateShareLink } from '@/hooks/use-share-links';
+import { useShareUrl } from '@/hooks/use-share-url';
 import { resolveAssetUrl } from '@/lib/assets';
 import { toWhatsappNumber } from '@/lib/phone';
-import { getSubdomainUrl } from '@/lib/root-domain';
 import { routes } from '@/lib/routes';
 
 export default function CustomerDetailPage() {
@@ -61,12 +59,10 @@ export default function CustomerDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: customer, isLoading, isError, error } = useCustomer(id);
   const { canView, canAct, canActOnCustomerKind } = useAccess();
-  const { data: branding } = useBranding();
   const updateCustomer = useUpdateCustomer(id);
-  const createShareLink = useCreateShareLink();
+  const { shareUrl, resolveShareUrl } = useShareUrl();
   const [qrOpen, setQrOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -92,18 +88,6 @@ export default function CustomerDetailPage() {
 
   const customerPath = routes.publicCustomer(customer.publicId);
 
-  async function resolveShareUrl(): Promise<string> {
-    if (shareUrl) {
-      return shareUrl;
-    }
-    if (!branding) {
-      return `${window.location.origin}${customerPath}`;
-    }
-    const { code } = await createShareLink.mutateAsync(customerPath);
-    const url = getSubdomainUrl(branding.slug, `/p/${code}`);
-    setShareUrl(url);
-    return url;
-  }
 
   const columns: Column<CustomerContractSummary>[] = [
     {
@@ -197,7 +181,10 @@ export default function CustomerDetailPage() {
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuItem
                     onClick={async () => {
-                      const url = await resolveShareUrl();
+                      const url = await resolveShareUrl(customerPath);
+                    if (!url) {
+                      return;
+                    }
                       navigator.clipboard.writeText(url);
                       toast.success(t('linkCopied'));
                     }}
@@ -207,7 +194,9 @@ export default function CustomerDetailPage() {
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={async () => {
-                      await resolveShareUrl();
+                      if (!(await resolveShareUrl(customerPath))) {
+                      return;
+                    }
                       setQrOpen(true);
                     }}
                   >
@@ -216,7 +205,10 @@ export default function CustomerDetailPage() {
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={async () => {
-                      const url = await resolveShareUrl();
+                      const url = await resolveShareUrl(customerPath);
+                    if (!url) {
+                      return;
+                    }
                       window.open(
                         `https://wa.me/${toWhatsappNumber(customer.phone)}?text=${encodeURIComponent(url)}`,
                         '_blank',
