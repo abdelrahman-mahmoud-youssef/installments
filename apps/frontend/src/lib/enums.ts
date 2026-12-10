@@ -1,3 +1,7 @@
+import { todayIso } from '@/lib/format';
+
+const ISO_DATE_LENGTH = 10;
+
 export const CALCULATION_METHODS = ['FIXED_COUNT', 'FIXED_AMOUNT', 'MARKUP_PERCENT'] as const;
 export type CalculationMethod = (typeof CALCULATION_METHODS)[number];
 
@@ -37,8 +41,8 @@ export type DisplayInstallmentStatus = InstallmentStatus | 'OVERDUE';
 export function getDisplayInstallmentStatus(
   status: InstallmentStatus,
   dueDate: string,
-  today: Date = new Date(),
+  todayIsoDate: string = todayIso(),
 ): DisplayInstallmentStatus {
   const isOutstanding = status === 'PENDING' || status === 'PARTIALLY_PAID';
-  return isOutstanding && new Date(dueDate) < today ? 'OVERDUE' : status;
+  return isOutstanding && dueDate.slice(0, ISO_DATE_LENGTH) < todayIsoDate ? 'OVERDUE' : status;
 }
