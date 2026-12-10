@@ -22,6 +22,7 @@ async function bootstrap(): Promise<void> {
   app.use(compression());
   app.useBodyParser('json', { limit: '10mb' });
   const config = app.get(ConfigService);
+  app.set('trust proxy', config.getOrThrow<number>('TRUSTED_PROXY_HOPS'));
   app.useStaticAssets(getUploadsDir(config), { prefix: '/uploads' });
 
   const frontendUrls = config
