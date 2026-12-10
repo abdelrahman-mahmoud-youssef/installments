@@ -9,6 +9,7 @@ interface CustomerKindCopyKeys {
   empty: string;
   emptyHint: string;
   emptySearch: string;
+  pickerTitle: string;
 }
 
 export const customerKindCopyKeys: Record<CustomerKind, CustomerKindCopyKeys> = {
@@ -21,6 +22,7 @@ export const customerKindCopyKeys: Record<CustomerKind, CustomerKindCopyKeys> = 
     empty: 'customers.empty',
     emptyHint: 'customers.emptyHint',
     emptySearch: 'customers.emptySearch',
+    pickerTitle: 'contractForm.chooseCustomer',
   },
   JAMEYA: {
     title: 'jameyaMembers.title',
@@ -31,5 +33,6 @@ export const customerKindCopyKeys: Record<CustomerKind, CustomerKindCopyKeys> = 
     empty: 'jameyaMembers.empty',
     emptyHint: 'jameyaMembers.emptyHint',
     emptySearch: 'jameyaMembers.emptySearch',
+    pickerTitle: 'jameyas.new.chooseMember',
   },
 };

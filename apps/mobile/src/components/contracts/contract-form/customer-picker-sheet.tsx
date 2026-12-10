@@ -42,7 +42,7 @@ export function CustomerPickerSheet({
   const customers = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data]);
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={t('contractForm.chooseCustomer')}>
+    <BottomSheet visible={visible} onClose={onClose} title={t(copyKeys.pickerTitle)}>
       <View style={{ gap: spacing.md }}>
         <TextField
           label={t('common.search')}
